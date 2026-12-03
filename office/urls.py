@@ -24,4 +24,12 @@ urlpatterns = [
     path("zones/<int:shelf_id>/", views.edit_shelf_zones, name="edit_shelf_zones"),
     path("api/zones/save/", views.save_zone, name="save_zone"),
     path("api/zones/<int:zone_id>/delete/", views.delete_zone, name="delete_zone"),
+    path("cockpit/", views.operator_cockpit, name="operator_cockpit"),
+    path("cockpit/<int:shelf_id>/", views.operator_cockpit, name="operator_cockpit_shelf"),
+    path("api/cockpit/<int:shelf_id>/tick/", views.api_cockpit_tick, name="api_cockpit_tick"),
+    path("api/cockpit/save-polygon/", views.api_cockpit_save_polygon, name="api_cockpit_save_polygon"),
+    path("api/cockpit/<int:shelf_id>/save-calibration/", views.api_cockpit_save_calibration, name="api_cockpit_save_calibration"),
+    path("api/cockpit/<int:shelf_id>/update-camera/", views.api_cockpit_update_camera, name="api_cockpit_update_camera"),
+    path("mobile-cam/", views.mobile_camera_view, name="mobile_cam"),
+    path('live-frame.jpg', views.live_frame_jpg, name='live_frame_jpg'),
 ]

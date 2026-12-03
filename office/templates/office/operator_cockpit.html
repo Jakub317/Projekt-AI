@@ -1,0 +1,107 @@
+﻿<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OmniPost AI  Mobilny Sensor Kamery</title>
+    <style>
+        body { background: #090d16; color: #f8fafc; font-family: system-ui, sans-serif; margin: 0; padding: 16px; display: flex; flex-direction: column; align-items: center; }
+        h1 { font-size: 18px; color: #38bdf8; margin-bottom: 12px; text-align: center; }
+        video { width: 100%; max-width: 520px; border-radius: 12px; border: 2px solid #334155; background: #000; }
+        .controls { width: 100%; max-width: 520px; margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
+        select, button { width: 100%; padding: 14px; border-radius: 10px; font-size: 16px; font-weight: bold; border: none; }
+        select { background: #1e293b; color: #fff; border: 1px solid #475569; }
+        button { background: #16a34a; color: #fff; cursor: pointer; }
+        button.stop { background: #dc2626; }
+        .status-box { width: 100%; max-width: 520px; margin-top: 14px; background: #1e293b; padding: 12px; border-radius: 10px; font-size: 13px; line-height: 1.5; }
+    </style>
+</head>
+<body>
+    <h1> OmniPost AI  Kamera Bezpośrednia (Zero Reklam)</h1>
+    <img id="remoteImg" src="/omnipost-portal/office/live-frame.jpg" style="width:100%;max-width:520px;border-radius:12px;border:2px solid #38bdf8;" />
+    <div style="background:#1e293b;border:1px solid #38bdf8;padding:10px 14px;border-radius:8px;margin-bottom:12px;width:100%;max-width:520px;font-size:13px;"><strong> Link kamery dla telefonu (HTTPS):</strong><br/><a href="https://192.168.230" target="_blank" style="color:#38bdf8;word-break:break-all;">https://192.168.230</a></div>
+<div style="margin-top:8px;background:#fff;padding:8px;display:inline-block;border-radius:8px;"><img src="https://qrserver.com" alt="QR" /></div>
+<div style="background:#fff;padding:16px;border-radius:12px;display:inline-block;margin-bottom:12px;"><svg width="46.2mm" height="46.2mm" version="1.1" viewBox="0 0 46.2 46.2" xmlns="http://www.w3.org/2000/svg"><path d="M5.6,5.6H7V7H5.6zM7,5.6H8.4V7H7zM8.4,5.6H9.8V7H8.4zM9.8,5.6H11.2V7H9.8zM11.2,5.6H12.6V7H11.2zM12.6,5.6H14V7H12.6zM14,5.6H15.4V7H14zM18.2,5.6H19.6V7H18.2zM19.6,5.6H21V7H19.6zM22.4,5.6H23.8V7H22.4zM26.6,5.6H28V7H26.6zM28,5.6H29.4V7H28zM30.8,5.6H32.2V7H30.8zM32.2,5.6H33.6V7H32.2zM33.6,5.6H35V7H33.6zM35,5.6H36.4V7H35zM36.4,5.6H37.8V7H36.4zM37.8,5.6H39.2V7H37.8zM39.2,5.6H40.6V7H39.2zM5.6,7H7V8.4H5.6zM14,7H15.4V8.4H14zM16.8,7H18.2V8.4H16.8zM22.4,7H23.8V8.4H22.4zM26.6,7H28V8.4H26.6zM30.8,7H32.2V8.4H30.8zM39.2,7H40.6V8.4H39.2zM5.6,8.4H7V9.8H5.6zM8.4,8.4H9.8V9.8H8.4zM9.8,8.4H11.2V9.8H9.8zM11.2,8.4H12.6V9.8H11.2zM14,8.4H15.4V9.8H14zM18.2,8.4H19.6V9.8H18.2zM19.6,8.4H21V9.8H19.6zM21,8.4H22.4V9.8H21zM22.4,8.4H23.8V9.8H22.4zM26.6,8.4H28V9.8H26.6zM28,8.4H29.4V9.8H28zM30.8,8.4H32.2V9.8H30.8zM33.6,8.4H35V9.8H33.6zM35,8.4H36.4V9.8H35zM36.4,8.4H37.8V9.8H36.4zM39.2,8.4H40.6V9.8H39.2zM5.6,9.8H7V11.2H5.6zM8.4,9.8H9.8V11.2H8.4zM9.8,9.8H11.2V11.2H9.8zM11.2,9.8H12.6V11.2H11.2zM14,9.8H15.4V11.2H14zM18.2,9.8H19.6V11.2H18.2zM19.6,9.8H21V11.2H19.6zM21,9.8H22.4V11.2H21zM22.4,9.8H23.8V11.2H22.4zM26.6,9.8H28V11.2H26.6zM28,9.8H29.4V11.2H28zM30.8,9.8H32.2V11.2H30.8zM33.6,9.8H35V11.2H33.6zM35,9.8H36.4V11.2H35zM36.4,9.8H37.8V11.2H36.4zM39.2,9.8H40.6V11.2H39.2zM5.6,11.2H7V12.6H5.6zM8.4,11.2H9.8V12.6H8.4zM9.8,11.2H11.2V12.6H9.8zM11.2,11.2H12.6V12.6H11.2zM14,11.2H15.4V12.6H14zM16.8,11.2H18.2V12.6H16.8zM18.2,11.2H19.6V12.6H18.2zM19.6,11.2H21V12.6H19.6zM26.6,11.2H28V12.6H26.6zM28,11.2H29.4V12.6H28zM30.8,11.2H32.2V12.6H30.8zM33.6,11.2H35V12.6H33.6zM35,11.2H36.4V12.6H35zM36.4,11.2H37.8V12.6H36.4zM39.2,11.2H40.6V12.6H39.2zM5.6,12.6H7V14H5.6zM14,12.6H15.4V14H14zM19.6,12.6H21V14H19.6zM21,12.6H22.4V14H21zM22.4,12.6H23.8V14H22.4zM23.8,12.6H25.2V14H23.8zM26.6,12.6H28V14H26.6zM30.8,12.6H32.2V14H30.8zM39.2,12.6H40.6V14H39.2zM5.6,14H7V15.4H5.6zM7,14H8.4V15.4H7zM8.4,14H9.8V15.4H8.4zM9.8,14H11.2V15.4H9.8zM11.2,14H12.6V15.4H11.2zM12.6,14H14V15.4H12.6zM14,14H15.4V15.4H14zM16.8,14H18.2V15.4H16.8zM19.6,14H21V15.4H19.6zM22.4,14H23.8V15.4H22.4zM25.2,14H26.6V15.4H25.2zM28,14H29.4V15.4H28zM30.8,14H32.2V15.4H30.8zM32.2,14H33.6V15.4H32.2zM33.6,14H35V15.4H33.6zM35,14H36.4V15.4H35zM36.4,14H37.8V15.4H36.4zM37.8,14H39.2V15.4H37.8zM39.2,14H40.6V15.4H39.2zM19.6,15.4H21V16.8H19.6zM21,15.4H22.4V16.8H21zM22.4,15.4H23.8V16.8H22.4zM23.8,15.4H25.2V16.8H23.8zM28,15.4H29.4V16.8H28zM5.6,16.8H7V18.2H5.6zM8.4,16.8H9.8V18.2H8.4zM11.2,16.8H12.6V18.2H11.2zM14,16.8H15.4V18.2H14zM18.2,16.8H19.6V18.2H18.2zM19.6,16.8H21V18.2H19.6zM25.2,16.8H26.6V18.2H25.2zM26.6,16.8H28V18.2H26.6zM28,16.8H29.4V18.2H28zM33.6,16.8H35V18.2H33.6zM37.8,16.8H39.2V18.2H37.8zM5.6,18.2H7V19.6H5.6zM7,18.2H8.4V19.6H7zM8.4,18.2H9.8V19.6H8.4zM9.8,18.2H11.2V19.6H9.8zM11.2,18.2H12.6V19.6H11.2zM12.6,18.2H14V19.6H12.6zM15.4,18.2H16.8V19.6H15.4zM18.2,18.2H19.6V19.6H18.2zM19.6,18.2H21V19.6H19.6zM22.4,18.2H23.8V19.6H22.4zM30.8,18.2H32.2V19.6H30.8zM32.2,18.2H33.6V19.6H32.2zM39.2,18.2H40.6V19.6H39.2zM7,19.6H8.4V21H7zM11.2,19.6H12.6V21H11.2zM14,19.6H15.4V21H14zM16.8,19.6H18.2V21H16.8zM19.6,19.6H21V21H19.6zM22.4,19.6H23.8V21H22.4zM23.8,19.6H25.2V21H23.8zM28,19.6H29.4V21H28zM32.2,19.6H33.6V21H32.2zM33.6,19.6H35V21H33.6zM36.4,19.6H37.8V21H36.4zM37.8,19.6H39.2V21H37.8zM39.2,19.6H40.6V21H39.2zM7,21H8.4V22.4H7zM11.2,21H12.6V22.4H11.2zM12.6,21H14V22.4H12.6zM15.4,21H16.8V22.4H15.4zM18.2,21H19.6V22.4H18.2zM21,21H22.4V22.4H21zM26.6,21H28V22.4H26.6zM32.2,21H33.6V22.4H32.2zM37.8,21H39.2V22.4H37.8zM11.2,22.4H12.6V23.8H11.2zM14,22.4H15.4V23.8H14zM18.2,22.4H19.6V23.8H18.2zM22.4,22.4H23.8V23.8H22.4zM26.6,22.4H28V23.8H26.6zM30.8,22.4H32.2V23.8H30.8zM32.2,22.4H33.6V23.8H32.2zM35,22.4H36.4V23.8H35zM37.8,22.4H39.2V23.8H37.8zM39.2,22.4H40.6V23.8H39.2zM7,23.8H8.4V25.2H7zM8.4,23.8H9.8V25.2H8.4zM11.2,23.8H12.6V25.2H11.2zM21,23.8H22.4V25.2H21zM22.4,23.8H23.8V25.2H22.4zM23.8,23.8H25.2V25.2H23.8zM30.8,23.8H32.2V25.2H30.8zM32.2,23.8H33.6V25.2H32.2zM35,23.8H36.4V25.2H35zM39.2,23.8H40.6V25.2H39.2zM5.6,25.2H7V26.6H5.6zM8.4,25.2H9.8V26.6H8.4zM11.2,25.2H12.6V26.6H11.2zM12.6,25.2H14V26.6H12.6zM14,25.2H15.4V26.6H14zM16.8,25.2H18.2V26.6H16.8zM21,25.2H22.4V26.6H21zM22.4,25.2H23.8V26.6H22.4zM25.2,25.2H26.6V26.6H25.2zM28,25.2H29.4V26.6H28zM30.8,25.2H32.2V26.6H30.8zM32.2,25.2H33.6V26.6H32.2zM36.4,25.2H37.8V26.6H36.4zM37.8,25.2H39.2V26.6H37.8zM39.2,25.2H40.6V26.6H39.2zM7,26.6H8.4V28H7zM9.8,26.6H11.2V28H9.8zM15.4,26.6H16.8V28H15.4zM16.8,26.6H18.2V28H16.8zM18.2,26.6H19.6V28H18.2zM22.4,26.6H23.8V28H22.4zM23.8,26.6H25.2V28H23.8zM25.2,26.6H26.6V28H25.2zM28,26.6H29.4V28H28zM29.4,26.6H30.8V28H29.4zM30.8,26.6H32.2V28H30.8zM33.6,26.6H35V28H33.6zM37.8,26.6H39.2V28H37.8zM5.6,28H7V29.4H5.6zM14,28H15.4V29.4H14zM16.8,28H18.2V29.4H16.8zM21,28H22.4V29.4H21zM25.2,28H26.6V29.4H25.2zM28,28H29.4V29.4H28zM29.4,28H30.8V29.4H29.4zM30.8,28H32.2V29.4H30.8zM32.2,28H33.6V29.4H32.2zM33.6,28H35V29.4H33.6zM35,28H36.4V29.4H35zM16.8,29.4H18.2V30.8H16.8zM18.2,29.4H19.6V30.8H18.2zM19.6,29.4H21V30.8H19.6zM21,29.4H22.4V30.8H21zM25.2,29.4H26.6V30.8H25.2zM28,29.4H29.4V30.8H28zM33.6,29.4H35V30.8H33.6zM35,29.4H36.4V30.8H35zM37.8,29.4H39.2V30.8H37.8zM39.2,29.4H40.6V30.8H39.2zM5.6,30.8H7V32.2H5.6zM7,30.8H8.4V32.2H7zM8.4,30.8H9.8V32.2H8.4zM9.8,30.8H11.2V32.2H9.8zM11.2,30.8H12.6V32.2H11.2zM12.6,30.8H14V32.2H12.6zM14,30.8H15.4V32.2H14zM23.8,30.8H25.2V32.2H23.8zM26.6,30.8H28V32.2H26.6zM28,30.8H29.4V32.2H28zM30.8,30.8H32.2V32.2H30.8zM33.6,30.8H35V32.2H33.6zM35,30.8H36.4V32.2H35zM37.8,30.8H39.2V32.2H37.8zM39.2,30.8H40.6V32.2H39.2zM5.6,32.2H7V33.6H5.6zM14,32.2H15.4V33.6H14zM18.2,32.2H19.6V33.6H18.2zM21,32.2H22.4V33.6H21zM26.6,32.2H28V33.6H26.6zM28,32.2H29.4V33.6H28zM33.6,32.2H35V33.6H33.6zM35,32.2H36.4V33.6H35zM39.2,32.2H40.6V33.6H39.2zM5.6,33.6H7V35H5.6zM8.4,33.6H9.8V35H8.4zM9.8,33.6H11.2V35H9.8zM11.2,33.6H12.6V35H11.2zM14,33.6H15.4V35H14zM16.8,33.6H18.2V35H16.8zM22.4,33.6H23.8V35H22.4zM28,33.6H29.4V35H28zM29.4,33.6H30.8V35H29.4zM30.8,33.6H32.2V35H30.8zM32.2,33.6H33.6V35H32.2zM33.6,33.6H35V35H33.6zM35,33.6H36.4V35H35zM39.2,33.6H40.6V35H39.2zM5.6,35H7V36.4H5.6zM8.4,35H9.8V36.4H8.4zM9.8,35H11.2V36.4H9.8zM11.2,35H12.6V36.4H11.2zM14,35H15.4V36.4H14zM18.2,35H19.6V36.4H18.2zM21,35H22.4V36.4H21zM22.4,35H23.8V36.4H22.4zM23.8,35H25.2V36.4H23.8zM29.4,35H30.8V36.4H29.4zM32.2,35H33.6V36.4H32.2zM33.6,35H35V36.4H33.6zM35,35H36.4V36.4H35zM36.4,35H37.8V36.4H36.4zM5.6,36.4H7V37.8H5.6zM8.4,36.4H9.8V37.8H8.4zM9.8,36.4H11.2V37.8H9.8zM11.2,36.4H12.6V37.8H11.2zM14,36.4H15.4V37.8H14zM16.8,36.4H18.2V37.8H16.8zM18.2,36.4H19.6V37.8H18.2zM19.6,36.4H21V37.8H19.6zM21,36.4H22.4V37.8H21zM22.4,36.4H23.8V37.8H22.4zM25.2,36.4H26.6V37.8H25.2zM28,36.4H29.4V37.8H28zM33.6,36.4H35V37.8H33.6zM39.2,36.4H40.6V37.8H39.2zM5.6,37.8H7V39.2H5.6zM14,37.8H15.4V39.2H14zM19.6,37.8H21V39.2H19.6zM22.4,37.8H23.8V39.2H22.4zM23.8,37.8H25.2V39.2H23.8zM25.2,37.8H26.6V39.2H25.2zM28,37.8H29.4V39.2H28zM30.8,37.8H32.2V39.2H30.8zM33.6,37.8H35V39.2H33.6zM35,37.8H36.4V39.2H35zM37.8,37.8H39.2V39.2H37.8zM5.6,39.2H7V40.6H5.6zM7,39.2H8.4V40.6H7zM8.4,39.2H9.8V40.6H8.4zM9.8,39.2H11.2V40.6H9.8zM11.2,39.2H12.6V40.6H11.2zM12.6,39.2H14V40.6H12.6zM14,39.2H15.4V40.6H14zM16.8,39.2H18.2V40.6H16.8zM18.2,39.2H19.6V40.6H18.2zM19.6,39.2H21V40.6H19.6zM21,39.2H22.4V40.6H21zM25.2,39.2H26.6V40.6H25.2zM28,39.2H29.4V40.6H28zM32.2,39.2H33.6V40.6H32.2zM37.8,39.2H39.2V40.6H37.8zM39.2,39.2H40.6V40.6H39.2z" id="qr-path" fill="#000000" fill-opacity="1" fill-rule="nonzero" stroke="none" /></svg></div>
+<div class="controls">
+        <select id="shelfSelect">
+            {% for s in shelves %}
+            <option value="{{ s.id }}">Regał: {{ s.name }}</option>
+            {% endfor %}
+        </select>
+        <button id="btnStart"> Włącz Kamerę i Rozpocznij Analizę</button>
+    </div>
+    <div class="status-box" id="statusBox">
+        Status: Gotowy do pracy. Kliknij zielony przycisk powyżej.
+    </div>
+
+<script>
+const video = document.getElementById("camVideo");
+const btn = document.getElementById("btnStart");
+const statusBox = document.getElementById("statusBox");
+let stream = null;
+let timer = null;
+
+btn.onclick = async () => {
+    if (stream) {
+        stream.getTracks().forEach(t => t.stop());
+        stream = null;
+        clearInterval(timer);
+        btn.innerText = " Włącz Kamerę i Rozpocznij Analizę";
+        btn.className = "";
+        statusBox.innerHTML = "Status: Zatrzymano transmisję.";
+        return;
+    }
+
+    try {
+        stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
+            audio: false
+        });
+        video.srcObject = stream;
+        btn.innerText = " Zatrzymaj Kamerę";
+        btn.className = "stop";
+
+        const canvas = document.createElement("canvas");
+        timer = setInterval(async () => {
+            document.getElementById("remoteImg").src="/omnipost-portal/office/live-frame.jpg?t="+Date.now(); return;
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            canvas.getContext("2d").drawImage(video, 0, 0);
+
+            canvas.toBlob(async (blob) => {
+                const shelfId = document.getElementById("shelfSelect").value;
+                const fd = new FormData();
+                fd.append("frame", blob, "mobile.jpg");
+
+                try {
+                    const res = await fetch(`/omnipost-portal/office/api/cockpit/${shelfId}/tick/`, {
+                        method: "POST",
+                        body: fd
+                    });
+                    const data = await res.json();
+                    if (data.ok) {
+                        statusBox.innerHTML = `
+                            <strong>Obiektyw:</strong> ${data.health.message}<br/>
+                            <strong>Ostrość:</strong> ${data.health.blur} | <strong>Kontrast:</strong> ${data.health.contrast}<br/>
+                            <strong>Strefy:</strong> ${data.zones.map(z => z.status_text).join("<br/>")}
+                        `;
+                    }
+                } catch (err) {
+                    statusBox.innerHTML = "Błąd wysyłania klatki: " + err.message;
+                }
+            }, "image/jpeg", 0.82);
+        }, 1200);
+    } catch (e) {
+        statusBox.innerHTML = "<strong>Błąd dostępu do aparatu:</strong> " + e.message;
+    }
+};
+</script>
+</body>
+</html>
+
+
+
+
+
+
+

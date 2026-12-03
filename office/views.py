@@ -1,8 +1,10 @@
-﻿import json
+﻿from django.views.decorators.csrf import csrf_exempt
+import json
 import os
 from datetime import timedelta, datetime
 from django.conf import settings
 from django.shortcuts import render, redirect, get_object_or_404
+from django.core.cache import cache
 from django.http import JsonResponse, FileResponse, Http404
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_http_methods
@@ -605,5 +607,161 @@ def document_editor(request):
     return render(request, "office/document_editor.html", {
         "letters": letters, "recipients": recipients, "stats": stats, "today": today,
     })
+
+
+
+
+# ==============================================================================
+# PULPIT OPERATORA KAMERY, KALIBRACJA WIELOKĄTÓW I DIAGNOSTYKA NA ŻYWO
+# ==============================================================================
+import json
+from django.core.cache import cache
+from django.http import JsonResponse
+from django.shortcuts import get_object_or_404, render
+from django.views.decorators.http import require_POST
+from .models import CameraDevice, Letter, RecipientZone, Shelf
+from .camera_service import analyze_uploaded_frame, calculate_polygon_area_pct, capture_and_analyze_frame, load_live_cockpit_snapshot, save_live_cockpit_snapshot
+
+
+def operator_cockpit(request, shelf_id=None):
+    """Główny Desktop / Pulpit Operatora z podglądem na żywo, kalibracją i diagnostyką."""
+    shelves = Shelf.objects.all().order_by("id")
+    if not shelves.exists():
+        shelf = Shelf.objects.create(name="Regał Główny #1", location="Biuro / Sekretariat")
+        shelves = Shelf.objects.all()
+    elif shelf_id:
+        shelf = get_object_or_404(Shelf, id=shelf_id)
+    else:
+        shelf = shelves.first()
+
+    camera, _ = CameraDevice.objects.get_or_create(
+        shelf=shelf,
+        defaults={
+            "name": f"Kamera - {shelf.name}",
+            "source_type": "ip_wifi",
+            "source_address": "http://192.168.1",
+        },
+    )
+    zones = shelf.zones.select_related("recipient").all()
+
+    return render(request, "office/operator_cockpit.html", {
+        "shelves": shelves,
+        "shelf": shelf,
+        "camera": camera,
+        "zones": zones,
+    })
+
+
+@csrf_exempt
+def api_cockpit_tick(request, shelf_id):
+    """Pobiera aktualną klatkę z kamery, sprawdza zdrowie obiektywu, ruch ludzi i stan półek."""
+    shelf = get_object_or_404(Shelf, id=shelf_id)
+    camera = get_object_or_404(CameraDevice, shelf=shelf)
+
+    zones_payload = []
+    for z in shelf.zones.select_related("recipient").all():
+        pending = Letter.objects.filter(
+            recipient=z.recipient,
+            frame__shelf=shelf,
+            status__in=["pending", "overdue"]
+        ).order_by("due_date").first()
+
+        zones_payload.append({
+            "id": z.id,
+            "name": z.name or f"Strefa {z.id}",
+            "slot_number": z.slot_number,
+            "recipient_name": str(z.recipient),
+            "x_pct": z.x_pct,
+            "y_pct": z.y_pct,
+            "w_pct": z.w_pct,
+            "h_pct": z.h_pct,
+            "polygon_points": z.polygon_points or [],
+            "pending_letter": {
+                "recipient": str(pending.recipient),
+                "due_date": pending.due_date.strftime("%d.%m.%Y"),
+                "doc_type": pending.document_type,
+            } if pending else None,
+        })
+
+    live_snap = load_live_cockpit_snapshot(shelf.id)
+    if live_snap:
+            result = live_snap
+    else:
+        result = capture_and_analyze_frame(camera, zones_payload)
+    return JsonResponse(result)
+
+
+@require_POST
+def api_cockpit_save_polygon(request):
+    """Zapisuje wyklikane przez operatora wierzchołki półki (4 lub więcej) i oblicza pole mapowania."""
+    data = json.loads(request.body.decode("utf-8"))
+    zone_id = data.get("zone_id")
+    points = data.get("points", [])
+
+    if len(points) < 4:
+        return JsonResponse({"ok": False, "error": "Wymagane są minimum 4 wierzchołki półki."}, status=400)
+
+    zone = get_object_or_404(RecipientZone, id=zone_id)
+    area_pct = calculate_polygon_area_pct(points)
+
+    xs = [p[0] for p in points]
+    ys = [p[1] for p in points]
+    zone.polygon_points = points
+    zone.area_pct = area_pct
+    zone.x_pct = round(min(xs), 2)
+    zone.y_pct = round(min(ys), 2)
+    zone.w_pct = round(max(xs) - min(xs), 2)
+    zone.h_pct = round(max(ys) - min(ys), 2)
+    zone.save()
+
+    return JsonResponse({
+        "ok": True,
+        "zone_id": zone.id,
+        "vertices": len(points),
+        "area_pct": area_pct,
+    })
+
+
+@require_POST
+def api_cockpit_save_calibration(request, shelf_id):
+    """Zapisuje 4 wierzchołki kalibracyjne całego regału (punkt odniesienia kamery)."""
+    shelf = get_object_or_404(Shelf, id=shelf_id)
+    camera = get_object_or_404(CameraDevice, shelf=shelf)
+    data = json.loads(request.body.decode("utf-8"))
+    corners = data.get("corners", [])
+
+    if len(corners) != 4:
+        return JsonResponse({"ok": False, "error": "Kalibracja regału wymaga dokładnie 4 narożników."}, status=400)
+
+    camera.calibration_corners = corners
+    camera.save(update_fields=["calibration_corners"])
+    return JsonResponse({"ok": True, "corners": corners})
+
+
+@require_POST
+def api_cockpit_update_camera(request, shelf_id):
+    """Szybka zmiana ustawień kamery (USB/IP/WiFi, interwał, tryb nasłuchu) z poziomu pulpitu operatora."""
+    shelf = get_object_or_404(Shelf, id=shelf_id)
+    camera = get_object_or_404(CameraDevice, shelf=shelf)
+    data = json.loads(request.body.decode("utf-8"))
+
+    camera.source_type = data.get("source_type", camera.source_type)
+    camera.source_address = data.get("source_address", camera.source_address)
+    camera.trigger_mode = data.get("trigger_mode", camera.trigger_mode)
+    camera.interval_seconds = int(data.get("interval_seconds", camera.interval_seconds))
+    camera.motion_settle_seconds = int(data.get("motion_settle_seconds", camera.motion_settle_seconds))
+    camera.blur_threshold = float(data.get("blur_threshold", camera.blur_threshold))
+    camera.contrast_threshold = float(data.get("contrast_threshold", camera.contrast_threshold))
+    camera.save()
+
+    return JsonResponse({"ok": True})
+
+def mobile_camera_view(request):
+    """Dedykowany widok aparatu dla smartfona w przeglądarce (bez reklam)."""
+    shelves = Shelf.objects.all().order_by("id")
+    return render(request, "office/mobile_cam.html", {"shelves": shelves})
+from django.http import FileResponse
+def live_frame_jpg(request):
+    return FileResponse(open('/app/media/latest_cam.jpg', 'rb'), content_type='image/jpeg')
 
 

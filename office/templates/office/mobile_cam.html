@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OmniPost AI  Mobilny Sensor Kamery</title>
+    <style>
+        body { background: #090d16; color: #f8fafc; font-family: system-ui, sans-serif; margin: 0; padding: 16px; display: flex; flex-direction: column; align-items: center; }
+        h1 { font-size: 18px; color: #38bdf8; margin-bottom: 12px; text-align: center; }
+        video { width: 100%; max-width: 520px; border-radius: 12px; border: 2px solid #334155; background: #000; }
+        .controls { width: 100%; max-width: 520px; margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
+        select, button { width: 100%; padding: 14px; border-radius: 10px; font-size: 16px; font-weight: bold; border: none; }
+        select { background: #1e293b; color: #fff; border: 1px solid #475569; }
+        button { background: #16a34a; color: #fff; cursor: pointer; }
+        button.stop { background: #dc2626; }
+        .status-box { width: 100%; max-width: 520px; margin-top: 14px; background: #1e293b; padding: 12px; border-radius: 10px; font-size: 13px; line-height: 1.5; }
+    </style>
+</head>
+<body>
+    <h1> OmniPost AI  Kamera Bezpośrednia (Zero Reklam)</h1>
+    <video id="camVideo" autoplay playsinline muted></video>
+    <div class="controls">
+        <select id="shelfSelect">
+            {% for s in shelves %}
+            <option value="{{ s.id }}">Regał: {{ s.name }}</option>
+            {% endfor %}
+        </select>
+        <button id="btnStart"> Włącz Kamerę i Rozpocznij Analizę</button>
+    </div>
+    <div class="status-box" id="statusBox">
+        Status: Gotowy do pracy. Kliknij zielony przycisk powyżej.
+    </div>
+
+<script>
+const video = document.getElementById("camVideo");
+const btn = document.getElementById("btnStart");
+const statusBox = document.getElementById("statusBox");
+let stream = null;
+let timer = null;
+
+btn.onclick = async () => {
+    if (stream) {
+        stream.getTracks().forEach(t => t.stop());
+        stream = null;
+        clearInterval(timer);
+        btn.innerText = " Włącz Kamerę i Rozpocznij Analizę";
+        btn.className = "";
+        statusBox.innerHTML = "Status: Zatrzymano transmisję.";
+        return;
+    }
+
+    try {
+        stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
+            audio: false
+        });
+        video.srcObject = stream;
+        btn.innerText = " Zatrzymaj Kamerę";
+        btn.className = "stop";
+
+        const canvas = document.createElement("canvas");
+        timer = setInterval(async () => {
+            if (!video.videoWidth) return;
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            canvas.getContext("2d").drawImage(video, 0, 0);
+
+            canvas.toBlob(async (blob) => {
+                const shelfId = document.getElementById("shelfSelect").value;
+                const fd = new FormData();
+                fd.append("frame", blob, "mobile.jpg");
+
+                try {
+                    const res = await fetch(`/omnipost-portal/office/api/cockpit/${shelfId}/tick/`, {
+                        method: "POST",
+                        body: fd
+                    });
+                    const data = await res.json();
+                    if (data.ok) {
+                        statusBox.innerHTML = `
+                            <strong>Obiektyw:</strong> ${data.health.message}<br/>
+                            <strong>Ostrość:</strong> ${data.health.blur} | <strong>Kontrast:</strong> ${data.health.contrast}<br/>
+                            <strong>Strefy:</strong> ${data.zones.map(z => z.status_text).join("<br/>")}
+                        `;
+                    }
+                } catch (err) {
+                    statusBox.innerHTML = "Błąd wysyłania klatki: " + err.message;
+                }
+            }, "image/jpeg", 0.82);
+        }, 1200);
+    } catch (e) {
+        statusBox.innerHTML = "<strong>Błąd dostępu do aparatu:</strong> " + e.message;
+    }
+};
+</script>
+</body>
+</html>

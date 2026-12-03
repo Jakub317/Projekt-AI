@@ -11,3 +11,8 @@ media/
 *.log
 .DS_Store
 Projekt-AI/
+
+usb_bridge.py
+
+caddy_conf/
+*.bak*

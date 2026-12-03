@@ -94,6 +94,8 @@ class RecipientZone(models.Model):
     
     # NOWE POLE: Numer przegródki (np. 1-14). Może się powtarzać dla jednego pracownika!
     slot_number = models.IntegerField(null=True, blank=True, help_text="Numer przegródki na półce (np. 1-14)")
+    polygon_points = models.JSONField(default=list, blank=True, help_text="Lista wierzchołków wielokąta [[x, y], ...] w % obrazu (min. 4 punkty)")
+    area_pct = models.FloatField(default=0.0, help_text="Obliczone pole powierzchni strefy (% całego kadru)")
 
     class Meta:
         ordering = ['slot_number', 'name']
@@ -234,3 +236,63 @@ class ArchiveConfig(models.Model):
     
     def __str__(self):
         return f"Archiwum: {self.retention_days} dni"
+
+class CameraDevice(models.Model):
+    """Konfiguracja kamery / smartfona podpiętego pod regał lub stertę"""
+
+    SOURCE_TYPE_CHOICES = [
+        ("usb", "Kamera USB / Wbudowana (indeks 0, 1...)"),
+        ("phone_usb", "Smartfon po kablu USB (ADB localhost:8080)"),
+        ("ip_wifi", "Kamera IP / Smartfon po WiFi (HTTP/RTSP)"),
+    ]
+    TRIGGER_MODE_CHOICES = [
+        ("interval", "Harmonogram: Co określony czas (interwał)"),
+        ("motion", "Nasłuch ruchu: Reakcja po odejściu petenta/listonosza"),
+        ("manual", "Ręcznie: Tylko na żądanie operatora z pulpitu"),
+    ]
+
+    shelf = models.OneToOneField(
+        Shelf,
+        on_delete=models.CASCADE,
+        related_name="camera",
+        verbose_name="Monitorowany regał / strefa",
+    )
+    name = models.CharField(max_length=100, default="Kamera Główna", verbose_name="Nazwa kamery")
+    source_type = models.CharField(max_length=20, choices=SOURCE_TYPE_CHOICES, default="ip_wifi", verbose_name="Typ połączenia")
+    source_address = models.CharField(
+        max_length=255,
+        default="http://192.168.1",
+        help_text="Dla USB wpisz '0' lub '1'. Dla telefonu/IP wpisz pełny URL strumienia.",
+        verbose_name="Adres / Indeks źródła",
+    )
+    is_active = models.BooleanField(default=True, verbose_name="Kamera aktywna")
+
+    trigger_mode = models.CharField(max_length=20, choices=TRIGGER_MODE_CHOICES, default="motion", verbose_name="Tryb wyzwalania")
+    interval_seconds = models.PositiveIntegerField(default=15, verbose_name="Interwał (sekundy)")
+    motion_settle_seconds = models.PositiveIntegerField(default=2, verbose_name="Czas stabilizacji po ruchu (s)")
+    motion_threshold = models.PositiveIntegerField(default=5000, verbose_name="Próg ruchu (px)")
+
+    blur_threshold = models.FloatField(default=80.0, verbose_name="Min. ostrość obiektywu (brud)")
+    contrast_threshold = models.FloatField(default=25.0, verbose_name="Min. kontrast (zadymienie)")
+    min_brightness = models.FloatField(default=35.0, verbose_name="Min. jasność kadru")
+
+    calibration_corners = models.JSONField(
+        default=list,
+        blank=True,
+        help_text="4 wierzchołki całego regału [[x1,y1], [x2,y2], [x3,y3], [x4,y4]]",
+        verbose_name="Narożniki kalibracji regału",
+    )
+
+    is_healthy = models.BooleanField(default=True, verbose_name="Stan obiektywu OK")
+    last_health_message = models.CharField(max_length=255, default="Oczekuje na pierwsze połączenie...", verbose_name="Ostatni raport diagnostyczny")
+    last_blur_score = models.FloatField(default=0.0)
+    last_contrast_score = models.FloatField(default=0.0)
+    last_brightness_score = models.FloatField(default=0.0)
+    last_checked_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "Konfiguracja kamery"
+        verbose_name_plural = "Konfiguracje kamer"
+
+    def __str__(self):
+        return f"{self.name} ({self.shelf.name}) - {self.get_source_type_display()}"

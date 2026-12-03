@@ -31,6 +31,7 @@ services:
       - .:/app
     ports:
       - "8000:8000"
+      - "8443:8443"
     environment:
       - DJANGO_SECRET_KEY=${SECRET_KEY:-django-insecure-change-me-in-production}
       - DJANGO_DEBUG=${DEBUG:-True}

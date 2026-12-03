@@ -1,0 +1,4 @@
+https://192.168.230.86:8443, https://localhost:8443 {
+    tls internal
+    reverse_proxy omnipost_web:8000
+}

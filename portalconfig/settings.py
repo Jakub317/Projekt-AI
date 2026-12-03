@@ -152,10 +152,7 @@ MEDIA_ROOT = os.environ["UPLOAD_ROOT"]
 MEDIA_URL = "/private-uploads/"
 STATIC_ROOT = "/var/lib/omnipost-portal/static/"
 
-CSRF_TRUSTED_ORIGINS = [
-    "https://respublicacivium.pl",
-    "https://www.respublicacivium.pl",
-]
+CSRF_TRUSTED_ORIGINS = ['https://192.168.230.86:8443', 'https://localhost:8443', 'http://localhost:8000']
 
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SESSION_COOKIE_SECURE = True
@@ -167,3 +164,6 @@ DATA_UPLOAD_MAX_MEMORY_SIZE = 25 * 1024 * 1024
 LOGIN_URL = "/omnipost-portal/login/"
 LOGIN_REDIRECT_URL = "/omnipost-portal/dashboard/"
 LOGOUT_REDIRECT_URL = "/omnipost-portal/login/"
+
+ALLOWED_HOSTS = ['*']
+CSRF_TRUSTED_ORIGINS = ['https://192.168.230.86:8443', 'https://localhost:8443', 'http://localhost:8000']

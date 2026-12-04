@@ -1,3 +1,4 @@
+from django.views.generic import RedirectView
 from django.urls import path
 from . import views, api
 
@@ -5,6 +6,7 @@ app_name = "office"
 
 urlpatterns = [
     path("", views.demo_office, name="demo"),
+    path("greek/", views.demo_office, name="greek_order"),
     path("operations/", views.operations_panel, name="operations"),
     path("console/", views.system_console, name="system_console"),
     path("documents/", views.document_editor, name="document_editor"),
@@ -20,7 +22,7 @@ urlpatterns = [
     path("api/latest-notifications/", api.api_latest_notifications, name="api_latest_notifications"),
     path("api/detect-chaos/", api.api_detect_chaos, name="api_detect_chaos"),
     path("api/pile/scan/", api.api_scan_pile, name="api_scan_pile"),
-    path("zones/", views.list_shelves, name="list_shelves"),
+    path("zones/", RedirectView.as_view(url="/omnipost-portal/office/cockpit/", permanent=False), name="list_shelves"),
     path("zones/<int:shelf_id>/", views.edit_shelf_zones, name="edit_shelf_zones"),
     path("api/zones/save/", views.save_zone, name="save_zone"),
     path("api/zones/<int:zone_id>/delete/", views.delete_zone, name="delete_zone"),

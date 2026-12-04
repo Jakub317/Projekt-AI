@@ -12,11 +12,15 @@ from django.utils import timezone
 from django.core.files.storage import default_storage
 from .models import (
     Shelf, Recipient, RecipientZone, DetectedFrame,
+    CameraDevice, ExaminationSession,
     Letter, Notification, DetectionConfig, CameraQueueItem,
     Administrator, PileScan, PileArchiveEntry, ArchiveConfig,
     ChaosReport
 )
 from .detection import detect_frames, crop_zone_for_mms, ocr_pile_image, detect_zone_changes
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
 
 @require_http_methods(["POST"])
 def api_toggle_detection_mode(request):
@@ -312,7 +316,22 @@ def api_scan_pile(request):
 
 
 
+@csrf_exempt
 def api_cockpit_tick(request, shelf_id):
+    if request.method == "POST" and request.FILES.get("frame"):
+        import os
+        os.makedirs("/app/media", exist_ok=True)
+        raw_path = "/app/media/latest_cam_raw.jpg"
+        tmp_path = "/app/media/latest_cam_raw.tmp.jpg"
+        with open(tmp_path, "wb") as out:
+            for chunk in request.FILES["frame"].chunks():
+                out.write(chunk)
+        os.replace(tmp_path, raw_path)
+        os.replace(raw_path, "/app/media/latest_cam.jpg") if False else __import__("shutil").copyfile(raw_path, "/app/media/latest_cam.jpg")
+        if request.POST.get("fast") == "1":
+            return JsonResponse({"ok": True, "fast": True})
+        if request.POST.get("fast") == "1":
+            return JsonResponse({"ok": True, "fast": True})
     """Pobiera aktualną klatkę z kamery, sprawdza zdrowie obiektywu, ruch ludzi i stan półek."""
     shelf = get_object_or_404(Shelf, id=shelf_id)
     camera = get_object_or_404(CameraDevice, shelf=shelf)
@@ -342,11 +361,34 @@ def api_cockpit_tick(request, shelf_id):
             } if pending else None,
         })
 
-    live_snap = load_live_cockpit_snapshot(shelf.id)
-    if live_snap:
-            result = live_snap
-    else:
+    try:
         result = capture_and_analyze_frame(camera, zones_payload)
+    except Exception as exc:
+        result = {"ok": False, "health": {"ok": False, "blur": 0, "contrast": 0, "message": f"B??d analizy: {exc}"}, "zones": []}
+    import os, time, cv2
+    from .camera_service import warp_frame_with_calibration, evaluate_frame_health
+    raw_path = "/app/media/latest_cam_raw.jpg"
+    frame_age = round(time.time() - os.path.getmtime(raw_path), 1) if os.path.exists(raw_path) else None
+    racks_analysis = {}
+    racks_cfg = camera.calibration_corners if isinstance(camera.calibration_corners, dict) else {}
+    if os.path.exists(raw_path) and racks_cfg:
+        full_img = cv2.imread(raw_path)
+        if full_img is not None:
+            for rid, rdata in racks_cfg.items():
+                pts = rdata.get("corners", [])
+                if len(pts) == 4:
+                    crop = warp_frame_with_calibration(full_img, pts)
+                    h_info = evaluate_frame_health(crop, camera.blur_threshold, camera.contrast_threshold)
+                    gray = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)
+                    edges = cv2.Canny(gray, 60, 160)
+                    occ_pct = round(float((edges > 0).sum()) / max(edges.size, 1) * 100.0, 1)
+                    h_info["occupancy_pct"] = occ_pct
+                    h_info["summary"] = f"{h_info.get('message', 'OK')} | Wype?nienie/kraw?dzie: {occ_pct}% | Ostro??: {h_info.get('blur')} | Kontrast: {h_info.get('contrast')}"
+                    racks_analysis[rid] = h_info
+    result["racks_analysis"] = racks_analysis
+    result["frame_age_sec"] = frame_age
+    result["trigger_mode"] = camera.trigger_mode
+    result["interval_seconds"] = camera.interval_seconds
     return JsonResponse(result)
 
 
@@ -382,19 +424,36 @@ def api_cockpit_save_polygon(request):
 
 
 
+@csrf_exempt
 def api_cockpit_save_calibration(request, shelf_id):
-    """Zapisuje 4 wierzchołki kalibracyjne całego regału (punkt odniesienia kamery)."""
+    """Dynamicznie dodaje, aktualizuje lub usuwa wycinek rega?u na kadrze kamery."""
     shelf = get_object_or_404(Shelf, id=shelf_id)
     camera = get_object_or_404(CameraDevice, shelf=shelf)
     data = json.loads(request.body.decode("utf-8"))
+    current = camera.calibration_corners if isinstance(camera.calibration_corners, dict) else {}
+
+    if data.get("reset_all"):
+        camera.calibration_corners = {}
+        camera.save(update_fields=["calibration_corners"])
+        return JsonResponse({"ok": True, "racks": {}})
+
+    if data.get("delete_rack"):
+        rid = str(data.get("delete_rack"))
+        current.pop(rid, None)
+        camera.calibration_corners = current
+        camera.save(update_fields=["calibration_corners"])
+        return JsonResponse({"ok": True, "racks": current})
+
+    rack_id = str(data.get("rack_id") or f"rack_{int(timezone.now().timestamp())}")
+    rack_name = (data.get("rack_name") or "").strip() or f"Rega? #{len(current) + 1}"
     corners = data.get("corners", [])
-
     if len(corners) != 4:
-        return JsonResponse({"ok": False, "error": "Kalibracja regału wymaga dokładnie 4 narożników."}, status=400)
+        return JsonResponse({"ok": False, "error": "Wymagane s? dok?adnie 4 naro?niki rega?u."}, status=400)
 
-    camera.calibration_corners = corners
+    current[rack_id] = {"name": rack_name, "corners": corners}
+    camera.calibration_corners = current
     camera.save(update_fields=["calibration_corners"])
-    return JsonResponse({"ok": True, "corners": corners})
+    return JsonResponse({"ok": True, "racks": current})
 
 
 
@@ -415,3 +474,79 @@ def api_cockpit_update_camera(request, shelf_id):
 
     return JsonResponse({"ok": True})
 
+
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def api_trigger_examination(request):
+    """
+    Wyzwala now? sesj? egzaminacyjn? dla p??ki.
+    Oczekuje JSON: {'shelf_id': int, 'trigger_reason': str, 'camera_token': uuid}
+    """
+    data = json.loads(request.body)
+    shelf_id = data.get('shelf_id')
+    trigger_reason = data.get('trigger_reason', 'manual')
+    camera_token = data.get('camera_token')
+
+    try:
+        shelf = Shelf.objects.get(id=shelf_id)
+        camera = CameraDevice.objects.get(token=camera_token) if camera_token else None
+        
+        # Tworzymy now? sesj? egzaminacyjn?
+        session = ExaminationSession.objects.create(
+            shelf=shelf,
+            camera=camera,
+            status='processing',
+            trigger_reason=trigger_reason
+        )
+        
+        return JsonResponse({'status': 'ok', 'session_id': session.id})
+    except Exception as e:
+        return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
+
+
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def api_save_zone(request):
+    """
+    Zapisuje now? stref? (RecipientZone) dla danej p??ki na podstawie wsp??rz?dnych z Canvasa.
+    """
+    try:
+        data = json.loads(request.body)
+        shelf_id = data.get('shelf_id')
+        name = data.get('name', f"Strefa_{timezone.now().strftime('%H%M%S')}")
+        polygon_coords = data.get('polygon') # Lista list [[x,y], [x,y]]
+
+        if not shelf_id or not polygon_coords:
+            return JsonResponse({'status': 'error', 'message': 'Brak danych'}, status=400)
+
+        shelf = get_object_or_404(Shelf, id=shelf_id)
+        
+        # Konwersja na format stringa wymagany przez model PolygonField lub CharField
+        # Format: "x1,y1 x2,y2 x3,y3"
+        polygon_str = " ".join([f"{int(x)},{int(y)}" for x, y in polygon_coords])
+
+        zone = RecipientZone.objects.create(
+            shelf=shelf,
+            name=name,
+            polygon=polygon_str,
+            is_active=True
+        )
+
+        return JsonResponse({'status': 'ok', 'zone_id': zone.id, 'name': zone.name})
+    except Exception as e:
+        return JsonResponse({'status': 'error', 'message': str(e)}, status=500)
+
+
+
+@csrf_exempt
+def api_cockpit_rotate_frame(request, shelf_id):
+    import os, cv2
+    for p in ("/app/media/latest_cam_raw.jpg", "/app/media/latest_cam.jpg"):
+        if os.path.exists(p):
+            img = cv2.imread(p)
+            if img is not None:
+                rot = cv2.rotate(img, cv2.ROTATE_90_CLOCKWISE)
+                cv2.imwrite(p, rot, [int(cv2.IMWRITE_JPEG_QUALITY), 92])
+    return JsonResponse({"ok": True})

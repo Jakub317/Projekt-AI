@@ -26,7 +26,7 @@ services:
       - 8.8.8.8
       - 1.1.1.1
     restart: always
-    command: python manage.py runserver 0.0.0.0:8000
+    command: sh -c "python /app/ssl_bridge.py & python manage.py run_camera_worker & python manage.py runserver 0.0.0.0:8000"
     volumes:
       - .:/app
     ports:

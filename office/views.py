@@ -350,42 +350,81 @@ from .camera_service import analyze_uploaded_frame, calculate_polygon_area_pct, 
 
 
 def operator_cockpit(request, shelf_id=None):
-    """Główny Desktop / Pulpit Operatora z podglądem na żywo, kalibracją i diagnostyką."""
+    """G??wny Desktop / Pulpit Operatora z podgl?dem na ?ywo, kalibracj? i diagnostyk?."""
+    import socket, json, io, re
+    from .models import Recipient
+
     shelves = Shelf.objects.all().order_by("id")
     if not shelves.exists():
-        shelf = Shelf.objects.create(name="Regał Główny #1", location="Biuro / Sekretariat")
+        shelf = Shelf.objects.create(name="Rega? G??wny #1", location="Biuro / Sekretariat")
         shelves = Shelf.objects.all()
     elif shelf_id:
         shelf = get_object_or_404(Shelf, id=shelf_id)
     else:
         shelf = shelves.first()
 
+    CameraDevice.objects.filter(shelf__isnull=True).delete()
     camera, _ = CameraDevice.objects.get_or_create(
         shelf=shelf,
         defaults={
             "name": f"Kamera - {shelf.name}",
             "source_type": "ip_wifi",
-            "source_address": "http://192.168.1",
+            "source_address": "/omnipost-portal/office/live-frame.jpg",
+            "is_active": True,
         },
     )
     zones = shelf.zones.select_related("recipient").all()
+    recipients = Recipient.objects.all().order_by("last_name", "first_name")
+
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("8.8.8.8", 80))
+        local_ip = s.getsockname()[0]
+        s.close()
+    except Exception:
+        local_ip = "192.168.1.100"
+
+    mobile_url = "https://192.168.230.86:8443/omnipost-portal/office/mobile-cam/"
+    qr_svg = ""
+    try:
+        import qrcode, qrcode.image.svg
+        qr = qrcode.QRCode(version=2, box_size=10, border=2)
+        qr.add_data(mobile_url)
+        qr.make(fit=True)
+        img = qr.make_image(image_factory=qrcode.image.svg.SvgPathImage)
+        buf = io.BytesIO()
+        img.save(buf)
+        raw_svg = buf.getvalue().decode("utf-8")
+        raw_svg = re.sub(r'width="[^"]+"', 'width="156"', raw_svg, count=1)
+        raw_svg = re.sub(r'height="[^"]+"', 'height="156"', raw_svg, count=1)
+        qr_svg = raw_svg
+    except Exception as e:
+        qr_svg = f"<small style='color:#000'>{e}</small>"
+
+    zones_json = json.dumps([
+        {
+            "id": z.id,
+            "name": z.name,
+            "recipient_name": f"{z.recipient.first_name} {z.recipient.last_name}" if z.recipient else "Brak odbiorcy",
+            "points": z.polygon_points or [],
+        }
+        for z in zones
+    ])
 
     return render(request, "office/operator_cockpit.html", {
         "shelves": shelves,
         "shelf": shelf,
         "camera": camera,
         "zones": zones,
+        "recipients": recipients,
+        "mobile_url": mobile_url,
+        "qr_svg": qr_svg,
+        "zones_json": zones_json,
+        "calibration_json": json.dumps(camera.calibration_corners if isinstance(camera.calibration_corners, dict) else {}),
     })
 
 
 @csrf_exempt
-
-@require_POST
-
-@require_POST
-
-@require_POST
-
 
 def mobile_camera_view(request):
     """Dedykowany widok aparatu dla smartfona w przeglądarce (bez reklam)."""
@@ -393,6 +432,28 @@ def mobile_camera_view(request):
     return render(request, "office/mobile_cam.html", {"shelves": shelves})
 from django.http import FileResponse
 def live_frame_jpg(request):
-    return FileResponse(open('/app/media/latest_cam.jpg', 'rb'), content_type='image/jpeg')
-
-
+    import os, cv2
+    from django.http import HttpResponse
+    from .camera_service import warp_frame_with_calibration
+    raw_path = '/app/media/latest_cam_raw.jpg'
+    path = raw_path if os.path.exists(raw_path) else '/app/media/latest_cam.jpg'
+    if not os.path.exists(path):
+        return HttpResponse(status=404)
+    if request.GET.get('raw') == '1':
+        return FileResponse(open(path, 'rb'), content_type='image/jpeg')
+    rack_id = request.GET.get('rack')
+    sid = request.GET.get('shelf_id')
+    cam = CameraDevice.objects.filter(shelf_id=sid).first() if sid else CameraDevice.objects.first()
+    if not cam:
+        cam = CameraDevice.objects.first()
+    racks = cam.calibration_corners if (cam and isinstance(cam.calibration_corners, dict)) else {}
+    if rack_id and rack_id in racks:
+        corners = racks[rack_id].get('corners', [])
+        if len(corners) == 4:
+            frame = cv2.imread(path)
+            if frame is not None:
+                warped = warp_frame_with_calibration(frame, corners)
+                ok, buf = cv2.imencode('.jpg', warped, [int(cv2.IMWRITE_JPEG_QUALITY), 88])
+                if ok:
+                    return HttpResponse(buf.tobytes(), content_type='image/jpeg')
+    return FileResponse(open(path, 'rb'), content_type='image/jpeg')

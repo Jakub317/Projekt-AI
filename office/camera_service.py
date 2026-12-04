@@ -258,3 +258,34 @@ def analyze_uploaded_frame(frame_bytes, camera_device, zones_data):
     open("/app/media/latest_cam.jpg", "wb").write(buf.tobytes())
     b64 = base64.b64encode(buf).decode("utf-8")
     return {"ok": True, "image_b64": f"data:image/jpeg;base64,{b64}", "resolution": f"{w}x{h}", "health": health, "human_present": False, "motion_px": 0, "mapping_valid": True, "zones": zone_statuses, "calibration_corners": camera_device.calibration_corners or []}
+
+
+def warp_frame_with_calibration(frame_bgr, corners):
+    """Wycina i prostuje perspektyw? rega?u na podstawie 4 naro?nik?w (LG, PG, PD, LD)."""
+    if not corners or len(corners) != 4:
+        return frame_bgr
+    try:
+        import numpy as np
+        pts = np.array(corners, dtype="float32")
+        # Sortowanie punkt?w: LG, PG, PD, LD
+        s = pts.sum(axis=1)
+        diff = np.diff(pts, axis=1)
+        rect = np.zeros((4, 2), dtype="float32")
+        rect[0] = pts[np.argmin(s)]
+        rect[2] = pts[np.argmax(s)]
+        rect[1] = pts[np.argmin(diff)]
+        rect[3] = pts[np.argmax(diff)]
+        (tl, tr, br, bl) = rect
+        wA = np.linalg.norm(br - bl)
+        wB = np.linalg.norm(tr - tl)
+        maxW = max(int(max(wA, wB)), 320)
+        hA = np.linalg.norm(tr - br)
+        hB = np.linalg.norm(tl - bl)
+        maxH = max(int(max(hA, hB)), 240)
+        dst = np.array([[0, 0], [maxW - 1, 0], [maxW - 1, maxH - 1], [0, maxH - 1]], dtype="float32")
+        M = cv2.getPerspectiveTransform(rect, dst)
+        warped = cv2.warpPerspective(frame_bgr, M, (maxW, maxH))
+        kernel = np.array([[0, -1, 0], [-1, 5, -1], [0, -1, 0]], dtype="float32")
+        return cv2.filter2D(warped, -1, kernel)
+    except Exception:
+        return frame_bgr

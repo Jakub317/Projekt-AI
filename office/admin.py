@@ -103,6 +103,21 @@ except ImportError:
     pass
 # ------------------------------------------------
 
+
+    list_display = ('name', 'token', 'is_active', 'battery_level', 'current_shelf', 'last_heartbeat')
+    list_filter = ('is_active', 'current_shelf')
+    search_fields = ('name', 'token')
+    readonly_fields = ('token', 'last_heartbeat')
+
+    list_display = ('shelf', 'camera', 'started_at', 'status', 'trigger_reason')
+    list_filter = ('status', 'started_at')
+    readonly_fields = ('started_at',)
+
+    list_display = ('name', 'language', 'is_active')
+    list_filter = ('language', 'is_active')
+    search_fields = ('name', 'body')
+
+
 admin.site.register(DetectedFrame)
 
 from .models import ChaosReport
@@ -262,16 +277,24 @@ class SlotMatrixProxy(RecipientZone):
         verbose_name_plural = 'Matryca przegródek (szybkie przypisanie)'
 
 admin.site.register(SlotMatrixProxy, SlotMatrixAdmin)
-from .models import CameraDevice
+
+from .models import CameraDevice, ExaminationSession, NotificationTemplate
 
 @admin.register(CameraDevice)
 class CameraDeviceAdmin(admin.ModelAdmin):
-    list_display = ("name", "shelf", "source_type", "trigger_mode", "is_active", "is_healthy", "last_health_message")
-    list_filter = ("source_type", "trigger_mode", "is_active", "is_healthy")
-    readonly_fields = ("is_healthy", "last_health_message", "last_blur_score", "last_contrast_score", "last_brightness_score", "last_checked_at")
-    fieldsets = (
-        ("Połączenie z kamerą / smartfonem", {"fields": ("shelf", "name", "is_active", "source_type", "source_address")}),
-        ("Harmonogram i reakcja na ruch ludzi", {"fields": ("trigger_mode", "interval_seconds", "motion_settle_seconds", "motion_threshold")}),
-        ("Kalibracja jakości obrazu (obiektyw, dym, światło)", {"fields": ("blur_threshold", "contrast_threshold", "min_brightness", "calibration_corners")}),
-        ("Diagnostyka na żywo", {"fields": ("is_healthy", "last_health_message", "last_blur_score", "last_contrast_score", "last_brightness_score", "last_checked_at")}),
-    )
+    list_display = ('name', 'token', 'is_active', 'battery_level', 'current_shelf', 'last_heartbeat')
+    list_filter = ('is_active', 'current_shelf')
+    search_fields = ('name', 'token')
+    readonly_fields = ('token', 'last_heartbeat')
+
+@admin.register(ExaminationSession)
+class ExaminationSessionAdmin(admin.ModelAdmin):
+    list_display = ('shelf', 'camera', 'started_at', 'status', 'trigger_reason')
+    list_filter = ('status', 'started_at')
+    readonly_fields = ('started_at',)
+
+@admin.register(NotificationTemplate)
+class NotificationTemplateAdmin(admin.ModelAdmin):
+    list_display = ('name', 'language', 'is_active')
+    list_filter = ('language', 'is_active')
+    search_fields = ('name', 'body')

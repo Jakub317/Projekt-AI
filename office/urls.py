@@ -30,6 +30,9 @@ urlpatterns = [
     path("api/cockpit/save-polygon/", api.api_cockpit_save_polygon, name="api_cockpit_save_polygon"),
     path("api/cockpit/<int:shelf_id>/save-calibration/", api.api_cockpit_save_calibration, name="api_cockpit_save_calibration"),
     path("api/cockpit/<int:shelf_id>/update-camera/", api.api_cockpit_update_camera, name="api_cockpit_update_camera"),
+    path("api/cockpit/<int:shelf_id>/rotate/", api.api_cockpit_rotate_frame, name="api_cockpit_rotate_frame"),
     path("mobile-cam/", views.mobile_camera_view, name="mobile_cam"),
     path('live-frame.jpg', views.live_frame_jpg, name='live_frame_jpg'),
+    path("api/exam/trigger/", api.api_trigger_examination, name="api_trigger_exam"),
+    path("api/zones/save-polygon/", api.api_save_zone, name="api_save_zone"),
 ]

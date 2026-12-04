@@ -1,106 +1,367 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="pl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>OmniPost AI  Mobilny Sensor Kamery</title>
-    <style>
-        body { background: #090d16; color: #f8fafc; font-family: system-ui, sans-serif; margin: 0; padding: 16px; display: flex; flex-direction: column; align-items: center; }
-        h1 { font-size: 18px; color: #38bdf8; margin-bottom: 12px; text-align: center; }
-        video { width: 100%; max-width: 520px; border-radius: 12px; border: 2px solid #334155; background: #000; }
-        .controls { width: 100%; max-width: 520px; margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
-        select, button { width: 100%; padding: 14px; border-radius: 10px; font-size: 16px; font-weight: bold; border: none; }
-        select { background: #1e293b; color: #fff; border: 1px solid #475569; }
-        button { background: #16a34a; color: #fff; cursor: pointer; }
-        button.stop { background: #dc2626; }
-        .status-box { width: 100%; max-width: 520px; margin-top: 14px; background: #1e293b; padding: 12px; border-radius: 10px; font-size: 13px; line-height: 1.5; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OmniPost AI - Pulpit Operatora</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0b1120; color: #f1f5f9; font-family: "Segoe UI", Roboto, system-ui, sans-serif; }
+  header { background: #111827; border-bottom: 1px solid #1e293b; padding: 12px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  header h1 { margin: 0; font-size: 19px; color: #38bdf8; }
+  .nav-links a { color: #cbd5e1; text-decoration: none; margin-left: 10px; font-size: 13px; padding: 6px 12px; border-radius: 8px; background: #1e293b; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 18px; padding: 18px 22px; max-width: 1850px; margin: 0 auto; }
+  @media (max-width: 1150px) { .layout { grid-template-columns: 1fr; } }
+  .card { background: #111827; border: 1px solid #1e293b; border-radius: 14px; padding: 16px; margin-bottom: 16px; }
+  .card h2 { margin: 0 0 12px 0; font-size: 15px; color: #38bdf8; border-bottom: 1px solid #1e293b; padding-bottom: 8px; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 10px; align-items: center; }
+  .btn { border: none; border-radius: 8px; padding: 8px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer; color: #fff; background: #2563eb; }
+  .btn-green { background: #16a34a; } .btn-amber { background: #d97706; } .btn-red { background: #dc2626; } .btn-slate { background: #334155; }
+  .btn.active { outline: 2px solid #38bdf8; background: #0284c7; }
+  .stage-outer { width: 100%; max-height: 72vh; overflow: auto; background: #000; border-radius: 12px; border: 2px solid #334155; padding: 8px; text-align: center; }
+  .stage-wrap { position: relative; display: inline-block; line-height: 0; }
+  #liveFrame { max-height: 62vh; width: auto; max-width: 100%; display: block; border-radius: 6px; }
+  #overlayCanvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; cursor: crosshair; }
+  label { display: block; font-size: 12px; color: #94a3b8; margin: 8px 0 4px; }
+  input, select { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #f8fafc; font-size: 13.5px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .qr-box { display: flex; gap: 12px; align-items: center; background: #0f172a; padding: 10px; border-radius: 10px; border: 1px solid #1e293b; }
+  .qr-svg { background: #fff; padding: 6px; border-radius: 8px; width: 168px; height: 168px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+  .badge { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; background: #1e293b; color: #38bdf8; }
+  .zone-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; background: #0f172a; border-radius: 8px; margin-bottom: 6px; font-size: 13px; border: 1px solid #1e293b; }
+  #statusLog { font-size: 13px; color: #a7f3d0; background: #064e3b; padding: 8px 12px; border-radius: 8px; margin-top: 8px; display: none; }
+  .racks-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 14px; margin-top: 12px; }
+  .rack-card { background: #0f172a; border: 1px solid #334155; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+  .rack-head { padding: 9px 12px; background: #1e293b; display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 600; color: #38bdf8; }
+  .rack-card img { width: 100%; height: auto; display: block; background: #000; border-bottom: 1px solid #1e293b; }
+  .rack-info { padding: 10px 12px; font-size: 12.5px; color: #cbd5e1; line-height: 1.5; }
+</style>
 </head>
 <body>
-    <h1> OmniPost AI  Kamera Bezpośrednia (Zero Reklam)</h1>
-    <img id="remoteImg" src="/omnipost-portal/office/live-frame.jpg" style="width:100%;max-width:520px;border-radius:12px;border:2px solid #38bdf8;" />
-    <div style="background:#1e293b;border:1px solid #38bdf8;padding:10px 14px;border-radius:8px;margin-bottom:12px;width:100%;max-width:520px;font-size:13px;"><strong> Link kamery dla telefonu (HTTPS):</strong><br/><a href="https://192.168.230" target="_blank" style="color:#38bdf8;word-break:break-all;">https://192.168.230</a></div>
-<div style="background:#fff;padding:12px;border-radius:10px;display:inline-block;margin-bottom:12px;"><svg width="49.2mm" height="49.2mm" version="1.1" viewBox="0 0 49.2 49.2" xmlns="http://www.w3.org/2000/svg"><path d="M4.8,4.8H6V6H4.8zM6,4.8H7.2V6H6zM7.2,4.8H8.4V6H7.2zM8.4,4.8H9.6V6H8.4zM9.6,4.8H10.8V6H9.6zM10.8,4.8H12V6H10.8zM12,4.8H13.2V6H12zM14.4,4.8H15.6V6H14.4zM15.6,4.8H16.8V6H15.6zM16.8,4.8H18V6H16.8zM19.2,4.8H20.4V6H19.2zM21.6,4.8H22.8V6H21.6zM25.2,4.8H26.4V6H25.2zM27.6,4.8H28.8V6H27.6zM30,4.8H31.2V6H30zM31.2,4.8H32.4V6H31.2zM36,4.8H37.2V6H36zM37.2,4.8H38.4V6H37.2zM38.4,4.8H39.6V6H38.4zM39.6,4.8H40.8V6H39.6zM40.8,4.8H42V6H40.8zM42,4.8H43.2V6H42zM43.2,4.8H44.4V6H43.2zM4.8,6H6V7.2H4.8zM12,6H13.2V7.2H12zM15.6,6H16.8V7.2H15.6zM16.8,6H18V7.2H16.8zM20.4,6H21.6V7.2H20.4zM21.6,6H22.8V7.2H21.6zM26.4,6H27.6V7.2H26.4zM27.6,6H28.8V7.2H27.6zM30,6H31.2V7.2H30zM33.6,6H34.8V7.2H33.6zM36,6H37.2V7.2H36zM43.2,6H44.4V7.2H43.2zM4.8,7.2H6V8.4H4.8zM7.2,7.2H8.4V8.4H7.2zM8.4,7.2H9.6V8.4H8.4zM9.6,7.2H10.8V8.4H9.6zM12,7.2H13.2V8.4H12zM14.4,7.2H15.6V8.4H14.4zM15.6,7.2H16.8V8.4H15.6zM18,7.2H19.2V8.4H18zM19.2,7.2H20.4V8.4H19.2zM21.6,7.2H22.8V8.4H21.6zM22.8,7.2H24V8.4H22.8zM24,7.2H25.2V8.4H24zM25.2,7.2H26.4V8.4H25.2zM28.8,7.2H30V8.4H28.8zM30,7.2H31.2V8.4H30zM32.4,7.2H33.6V8.4H32.4zM33.6,7.2H34.8V8.4H33.6zM36,7.2H37.2V8.4H36zM38.4,7.2H39.6V8.4H38.4zM39.6,7.2H40.8V8.4H39.6zM40.8,7.2H42V8.4H40.8zM43.2,7.2H44.4V8.4H43.2zM4.8,8.4H6V9.6H4.8zM7.2,8.4H8.4V9.6H7.2zM8.4,8.4H9.6V9.6H8.4zM9.6,8.4H10.8V9.6H9.6zM12,8.4H13.2V9.6H12zM15.6,8.4H16.8V9.6H15.6zM16.8,8.4H18V9.6H16.8zM19.2,8.4H20.4V9.6H19.2zM21.6,8.4H22.8V9.6H21.6zM24,8.4H25.2V9.6H24zM25.2,8.4H26.4V9.6H25.2zM30,8.4H31.2V9.6H30zM31.2,8.4H32.4V9.6H31.2zM36,8.4H37.2V9.6H36zM38.4,8.4H39.6V9.6H38.4zM39.6,8.4H40.8V9.6H39.6zM40.8,8.4H42V9.6H40.8zM43.2,8.4H44.4V9.6H43.2zM4.8,9.6H6V10.8H4.8zM7.2,9.6H8.4V10.8H7.2zM8.4,9.6H9.6V10.8H8.4zM9.6,9.6H10.8V10.8H9.6zM12,9.6H13.2V10.8H12zM16.8,9.6H18V10.8H16.8zM18,9.6H19.2V10.8H18zM19.2,9.6H20.4V10.8H19.2zM21.6,9.6H22.8V10.8H21.6zM22.8,9.6H24V10.8H22.8zM24,9.6H25.2V10.8H24zM26.4,9.6H27.6V10.8H26.4zM31.2,9.6H32.4V10.8H31.2zM36,9.6H37.2V10.8H36zM38.4,9.6H39.6V10.8H38.4zM39.6,9.6H40.8V10.8H39.6zM40.8,9.6H42V10.8H40.8zM43.2,9.6H44.4V10.8H43.2zM4.8,10.8H6V12H4.8zM12,10.8H13.2V12H12zM14.4,10.8H15.6V12H14.4zM18,10.8H19.2V12H18zM20.4,10.8H21.6V12H20.4zM21.6,10.8H22.8V12H21.6zM24,10.8H25.2V12H24zM25.2,10.8H26.4V12H25.2zM26.4,10.8H27.6V12H26.4zM30,10.8H31.2V12H30zM31.2,10.8H32.4V12H31.2zM33.6,10.8H34.8V12H33.6zM36,10.8H37.2V12H36zM43.2,10.8H44.4V12H43.2zM4.8,12H6V13.2H4.8zM6,12H7.2V13.2H6zM7.2,12H8.4V13.2H7.2zM8.4,12H9.6V13.2H8.4zM9.6,12H10.8V13.2H9.6zM10.8,12H12V13.2H10.8zM12,12H13.2V13.2H12zM14.4,12H15.6V13.2H14.4zM16.8,12H18V13.2H16.8zM19.2,12H20.4V13.2H19.2zM21.6,12H22.8V13.2H21.6zM24,12H25.2V13.2H24zM26.4,12H27.6V13.2H26.4zM28.8,12H30V13.2H28.8zM31.2,12H32.4V13.2H31.2zM33.6,12H34.8V13.2H33.6zM36,12H37.2V13.2H36zM37.2,12H38.4V13.2H37.2zM38.4,12H39.6V13.2H38.4zM39.6,12H40.8V13.2H39.6zM40.8,12H42V13.2H40.8zM42,12H43.2V13.2H42zM43.2,12H44.4V13.2H43.2zM16.8,13.2H18V14.4H16.8zM19.2,13.2H20.4V14.4H19.2zM21.6,13.2H22.8V14.4H21.6zM25.2,13.2H26.4V14.4H25.2zM28.8,13.2H30V14.4H28.8zM30,13.2H31.2V14.4H30zM4.8,14.4H6V15.6H4.8zM7.2,14.4H8.4V15.6H7.2zM12,14.4H13.2V15.6H12zM13.2,14.4H14.4V15.6H13.2zM15.6,14.4H16.8V15.6H15.6zM16.8,14.4H18V15.6H16.8zM22.8,14.4H24V15.6H22.8zM26.4,14.4H27.6V15.6H26.4zM28.8,14.4H30V15.6H28.8zM30,14.4H31.2V15.6H30zM37.2,14.4H38.4V15.6H37.2zM40.8,14.4H42V15.6H40.8zM43.2,14.4H44.4V15.6H43.2zM4.8,15.6H6V16.8H4.8zM6,15.6H7.2V16.8H6zM8.4,15.6H9.6V16.8H8.4zM9.6,15.6H10.8V16.8H9.6zM15.6,15.6H16.8V16.8H15.6zM16.8,15.6H18V16.8H16.8zM18,15.6H19.2V16.8H18zM19.2,15.6H20.4V16.8H19.2zM21.6,15.6H22.8V16.8H21.6zM22.8,15.6H24V16.8H22.8zM24,15.6H25.2V16.8H24zM25.2,15.6H26.4V16.8H25.2zM26.4,15.6H27.6V16.8H26.4zM36,15.6H37.2V16.8H36zM37.2,15.6H38.4V16.8H37.2zM38.4,15.6H39.6V16.8H38.4zM39.6,15.6H40.8V16.8H39.6zM42,15.6H43.2V16.8H42zM43.2,15.6H44.4V16.8H43.2zM6,16.8H7.2V18H6zM9.6,16.8H10.8V18H9.6zM10.8,16.8H12V18H10.8zM12,16.8H13.2V18H12zM13.2,16.8H14.4V18H13.2zM14.4,16.8H15.6V18H14.4zM16.8,16.8H18V18H16.8zM18,16.8H19.2V18H18zM20.4,16.8H21.6V18H20.4zM21.6,16.8H22.8V18H21.6zM22.8,16.8H24V18H22.8zM25.2,16.8H26.4V18H25.2zM30,16.8H31.2V18H30zM39.6,16.8H40.8V18H39.6zM40.8,16.8H42V18H40.8zM43.2,16.8H44.4V18H43.2zM4.8,18H6V19.2H4.8zM8.4,18H9.6V19.2H8.4zM10.8,18H12V19.2H10.8zM13.2,18H14.4V19.2H13.2zM15.6,18H16.8V19.2H15.6zM16.8,18H18V19.2H16.8zM18,18H19.2V19.2H18zM21.6,18H22.8V19.2H21.6zM26.4,18H27.6V19.2H26.4zM28.8,18H30V19.2H28.8zM31.2,18H32.4V19.2H31.2zM37.2,18H38.4V19.2H37.2zM38.4,18H39.6V19.2H38.4zM39.6,18H40.8V19.2H39.6zM42,18H43.2V19.2H42zM9.6,19.2H10.8V20.4H9.6zM12,19.2H13.2V20.4H12zM16.8,19.2H18V20.4H16.8zM18,19.2H19.2V20.4H18zM19.2,19.2H20.4V20.4H19.2zM20.4,19.2H21.6V20.4H20.4zM21.6,19.2H22.8V20.4H21.6zM24,19.2H25.2V20.4H24zM28.8,19.2H30V20.4H28.8zM31.2,19.2H32.4V20.4H31.2zM32.4,19.2H33.6V20.4H32.4zM33.6,19.2H34.8V20.4H33.6zM34.8,19.2H36V20.4H34.8zM36,19.2H37.2V20.4H36zM37.2,19.2H38.4V20.4H37.2zM4.8,20.4H6V21.6H4.8zM6,20.4H7.2V21.6H6zM7.2,20.4H8.4V21.6H7.2zM9.6,20.4H10.8V21.6H9.6zM10.8,20.4H12V21.6H10.8zM13.2,20.4H14.4V21.6H13.2zM14.4,20.4H15.6V21.6H14.4zM20.4,20.4H21.6V21.6H20.4zM21.6,20.4H22.8V21.6H21.6zM24,20.4H25.2V21.6H24zM27.6,20.4H28.8V21.6H27.6zM28.8,20.4H30V21.6H28.8zM30,20.4H31.2V21.6H30zM32.4,20.4H33.6V21.6H32.4zM33.6,20.4H34.8V21.6H33.6zM36,20.4H37.2V21.6H36zM37.2,20.4H38.4V21.6H37.2zM42,20.4H43.2V21.6H42zM43.2,20.4H44.4V21.6H43.2zM6,21.6H7.2V22.8H6zM7.2,21.6H8.4V22.8H7.2zM9.6,21.6H10.8V22.8H9.6zM10.8,21.6H12V22.8H10.8zM12,21.6H13.2V22.8H12zM14.4,21.6H15.6V22.8H14.4zM15.6,21.6H16.8V22.8H15.6zM16.8,21.6H18V22.8H16.8zM18,21.6H19.2V22.8H18zM20.4,21.6H21.6V22.8H20.4zM21.6,21.6H22.8V22.8H21.6zM24,21.6H25.2V22.8H24zM25.2,21.6H26.4V22.8H25.2zM27.6,21.6H28.8V22.8H27.6zM30,21.6H31.2V22.8H30zM31.2,21.6H32.4V22.8H31.2zM32.4,21.6H33.6V22.8H32.4zM33.6,21.6H34.8V22.8H33.6zM36,21.6H37.2V22.8H36zM38.4,21.6H39.6V22.8H38.4zM39.6,21.6H40.8V22.8H39.6zM40.8,21.6H42V22.8H40.8zM43.2,21.6H44.4V22.8H43.2zM4.8,22.8H6V24H4.8zM6,22.8H7.2V24H6zM8.4,22.8H9.6V24H8.4zM9.6,22.8H10.8V24H9.6zM13.2,22.8H14.4V24H13.2zM14.4,22.8H15.6V24H14.4zM15.6,22.8H16.8V24H15.6zM16.8,22.8H18V24H16.8zM19.2,22.8H20.4V24H19.2zM20.4,22.8H21.6V24H20.4zM21.6,22.8H22.8V24H21.6zM22.8,22.8H24V24H22.8zM24,22.8H25.2V24H24zM32.4,22.8H33.6V24H32.4zM33.6,22.8H34.8V24H33.6zM34.8,22.8H36V24H34.8zM36,22.8H37.2V24H36zM39.6,22.8H40.8V24H39.6zM4.8,24H6V25.2H4.8zM6,24H7.2V25.2H6zM8.4,24H9.6V25.2H8.4zM12,24H13.2V25.2H12zM13.2,24H14.4V25.2H13.2zM14.4,24H15.6V25.2H14.4zM15.6,24H16.8V25.2H15.6zM19.2,24H20.4V25.2H19.2zM20.4,24H21.6V25.2H20.4zM24,24H25.2V25.2H24zM26.4,24H27.6V25.2H26.4zM28.8,24H30V25.2H28.8zM31.2,24H32.4V25.2H31.2zM32.4,24H33.6V25.2H32.4zM39.6,24H40.8V25.2H39.6zM42,24H43.2V25.2H42zM6,25.2H7.2V26.4H6zM7.2,25.2H8.4V26.4H7.2zM8.4,25.2H9.6V26.4H8.4zM9.6,25.2H10.8V26.4H9.6zM10.8,25.2H12V26.4H10.8zM13.2,25.2H14.4V26.4H13.2zM14.4,25.2H15.6V26.4H14.4zM22.8,25.2H24V26.4H22.8zM24,25.2H25.2V26.4H24zM27.6,25.2H28.8V26.4H27.6zM30,25.2H31.2V26.4H30zM32.4,25.2H33.6V26.4H32.4zM34.8,25.2H36V26.4H34.8zM36,25.2H37.2V26.4H36zM38.4,25.2H39.6V26.4H38.4zM39.6,25.2H40.8V26.4H39.6zM43.2,25.2H44.4V26.4H43.2zM6,26.4H7.2V27.6H6zM7.2,26.4H8.4V27.6H7.2zM8.4,26.4H9.6V27.6H8.4zM12,26.4H13.2V27.6H12zM16.8,26.4H18V27.6H16.8zM18,26.4H19.2V27.6H18zM19.2,26.4H20.4V27.6H19.2zM21.6,26.4H22.8V27.6H21.6zM22.8,26.4H24V27.6H22.8zM24,26.4H25.2V27.6H24zM26.4,26.4H27.6V27.6H26.4zM27.6,26.4H28.8V27.6H27.6zM28.8,26.4H30V27.6H28.8zM37.2,26.4H38.4V27.6H37.2zM38.4,26.4H39.6V27.6H38.4zM39.6,26.4H40.8V27.6H39.6zM40.8,26.4H42V27.6H40.8zM42,26.4H43.2V27.6H42zM43.2,26.4H44.4V27.6H43.2zM4.8,27.6H6V28.8H4.8zM9.6,27.6H10.8V28.8H9.6zM14.4,27.6H15.6V28.8H14.4zM15.6,27.6H16.8V28.8H15.6zM16.8,27.6H18V28.8H16.8zM18,27.6H19.2V28.8H18zM19.2,27.6H20.4V28.8H19.2zM22.8,27.6H24V28.8H22.8zM24,27.6H25.2V28.8H24zM26.4,27.6H27.6V28.8H26.4zM27.6,27.6H28.8V28.8H27.6zM31.2,27.6H32.4V28.8H31.2zM32.4,27.6H33.6V28.8H32.4zM33.6,27.6H34.8V28.8H33.6zM34.8,27.6H36V28.8H34.8zM36,27.6H37.2V28.8H36zM39.6,27.6H40.8V28.8H39.6zM4.8,28.8H6V30H4.8zM6,28.8H7.2V30H6zM7.2,28.8H8.4V30H7.2zM12,28.8H13.2V30H12zM15.6,28.8H16.8V30H15.6zM16.8,28.8H18V30H16.8zM19.2,28.8H20.4V30H19.2zM24,28.8H25.2V30H24zM28.8,28.8H30V30H28.8zM33.6,28.8H34.8V30H33.6zM36,28.8H37.2V30H36zM37.2,28.8H38.4V30H37.2zM43.2,28.8H44.4V30H43.2zM7.2,30H8.4V31.2H7.2zM10.8,30H12V31.2H10.8zM14.4,30H15.6V31.2H14.4zM16.8,30H18V31.2H16.8zM19.2,30H20.4V31.2H19.2zM21.6,30H22.8V31.2H21.6zM27.6,30H28.8V31.2H27.6zM28.8,30H30V31.2H28.8zM32.4,30H33.6V31.2H32.4zM33.6,30H34.8V31.2H33.6zM36,30H37.2V31.2H36zM37.2,30H38.4V31.2H37.2zM39.6,30H40.8V31.2H39.6zM40.8,30H42V31.2H40.8zM43.2,30H44.4V31.2H43.2zM4.8,31.2H6V32.4H4.8zM6,31.2H7.2V32.4H6zM7.2,31.2H8.4V32.4H7.2zM10.8,31.2H12V32.4H10.8zM12,31.2H13.2V32.4H12zM13.2,31.2H14.4V32.4H13.2zM14.4,31.2H15.6V32.4H14.4zM18,31.2H19.2V32.4H18zM19.2,31.2H20.4V32.4H19.2zM22.8,31.2H24V32.4H22.8zM26.4,31.2H27.6V32.4H26.4zM27.6,31.2H28.8V32.4H27.6zM28.8,31.2H30V32.4H28.8zM30,31.2H31.2V32.4H30zM31.2,31.2H32.4V32.4H31.2zM32.4,31.2H33.6V32.4H32.4zM33.6,31.2H34.8V32.4H33.6zM34.8,31.2H36V32.4H34.8zM36,31.2H37.2V32.4H36zM37.2,31.2H38.4V32.4H37.2zM38.4,31.2H39.6V32.4H38.4zM43.2,31.2H44.4V32.4H43.2zM7.2,32.4H8.4V33.6H7.2zM9.6,32.4H10.8V33.6H9.6zM14.4,32.4H15.6V33.6H14.4zM15.6,32.4H16.8V33.6H15.6zM19.2,32.4H20.4V33.6H19.2zM20.4,32.4H21.6V33.6H20.4zM21.6,32.4H22.8V33.6H21.6zM22.8,32.4H24V33.6H22.8zM24,32.4H25.2V33.6H24zM27.6,32.4H28.8V33.6H27.6zM30,32.4H31.2V33.6H30zM31.2,32.4H32.4V33.6H31.2zM32.4,32.4H33.6V33.6H32.4zM33.6,32.4H34.8V33.6H33.6zM36,32.4H37.2V33.6H36zM37.2,32.4H38.4V33.6H37.2zM39.6,32.4H40.8V33.6H39.6zM42,32.4H43.2V33.6H42zM4.8,33.6H6V34.8H4.8zM6,33.6H7.2V34.8H6zM8.4,33.6H9.6V34.8H8.4zM10.8,33.6H12V34.8H10.8zM12,33.6H13.2V34.8H12zM13.2,33.6H14.4V34.8H13.2zM14.4,33.6H15.6V34.8H14.4zM15.6,33.6H16.8V34.8H15.6zM20.4,33.6H21.6V34.8H20.4zM24,33.6H25.2V34.8H24zM27.6,33.6H28.8V34.8H27.6zM32.4,33.6H33.6V34.8H32.4zM33.6,33.6H34.8V34.8H33.6zM34.8,33.6H36V34.8H34.8zM36,33.6H37.2V34.8H36zM37.2,33.6H38.4V34.8H37.2zM38.4,33.6H39.6V34.8H38.4zM43.2,33.6H44.4V34.8H43.2zM14.4,34.8H15.6V36H14.4zM15.6,34.8H16.8V36H15.6zM16.8,34.8H18V36H16.8zM19.2,34.8H20.4V36H19.2zM20.4,34.8H21.6V36H20.4zM21.6,34.8H22.8V36H21.6zM22.8,34.8H24V36H22.8zM24,34.8H25.2V36H24zM27.6,34.8H28.8V36H27.6zM30,34.8H31.2V36H30zM31.2,34.8H32.4V36H31.2zM32.4,34.8H33.6V36H32.4zM33.6,34.8H34.8V36H33.6zM38.4,34.8H39.6V36H38.4zM42,34.8H43.2V36H42zM43.2,34.8H44.4V36H43.2zM4.8,36H6V37.2H4.8zM6,36H7.2V37.2H6zM7.2,36H8.4V37.2H7.2zM8.4,36H9.6V37.2H8.4zM9.6,36H10.8V37.2H9.6zM10.8,36H12V37.2H10.8zM12,36H13.2V37.2H12zM14.4,36H15.6V37.2H14.4zM15.6,36H16.8V37.2H15.6zM18,36H19.2V37.2H18zM20.4,36H21.6V37.2H20.4zM22.8,36H24V37.2H22.8zM25.2,36H26.4V37.2H25.2zM26.4,36H27.6V37.2H26.4zM27.6,36H28.8V37.2H27.6zM30,36H31.2V37.2H30zM32.4,36H33.6V37.2H32.4zM33.6,36H34.8V37.2H33.6zM36,36H37.2V37.2H36zM38.4,36H39.6V37.2H38.4zM39.6,36H40.8V37.2H39.6zM40.8,36H42V37.2H40.8zM43.2,36H44.4V37.2H43.2zM4.8,37.2H6V38.4H4.8zM12,37.2H13.2V38.4H12zM15.6,37.2H16.8V38.4H15.6zM19.2,37.2H20.4V38.4H19.2zM24,37.2H25.2V38.4H24zM26.4,37.2H27.6V38.4H26.4zM31.2,37.2H32.4V38.4H31.2zM32.4,37.2H33.6V38.4H32.4zM33.6,37.2H34.8V38.4H33.6zM38.4,37.2H39.6V38.4H38.4zM39.6,37.2H40.8V38.4H39.6zM42,37.2H43.2V38.4H42zM43.2,37.2H44.4V38.4H43.2zM4.8,38.4H6V39.6H4.8zM7.2,38.4H8.4V39.6H7.2zM8.4,38.4H9.6V39.6H8.4zM9.6,38.4H10.8V39.6H9.6zM12,38.4H13.2V39.6H12zM15.6,38.4H16.8V39.6H15.6zM16.8,38.4H18V39.6H16.8zM19.2,38.4H20.4V39.6H19.2zM20.4,38.4H21.6V39.6H20.4zM21.6,38.4H22.8V39.6H21.6zM24,38.4H25.2V39.6H24zM27.6,38.4H28.8V39.6H27.6zM28.8,38.4H30V39.6H28.8zM32.4,38.4H33.6V39.6H32.4zM33.6,38.4H34.8V39.6H33.6zM34.8,38.4H36V39.6H34.8zM36,38.4H37.2V39.6H36zM37.2,38.4H38.4V39.6H37.2zM38.4,38.4H39.6V39.6H38.4zM42,38.4H43.2V39.6H42zM43.2,38.4H44.4V39.6H43.2zM4.8,39.6H6V40.8H4.8zM7.2,39.6H8.4V40.8H7.2zM8.4,39.6H9.6V40.8H8.4zM9.6,39.6H10.8V40.8H9.6zM12,39.6H13.2V40.8H12zM16.8,39.6H18V40.8H16.8zM18,39.6H19.2V40.8H18zM20.4,39.6H21.6V40.8H20.4zM21.6,39.6H22.8V40.8H21.6zM22.8,39.6H24V40.8H22.8zM25.2,39.6H26.4V40.8H25.2zM27.6,39.6H28.8V40.8H27.6zM28.8,39.6H30V40.8H28.8zM30,39.6H31.2V40.8H30zM33.6,39.6H34.8V40.8H33.6zM38.4,39.6H39.6V40.8H38.4zM4.8,40.8H6V42H4.8zM7.2,40.8H8.4V42H7.2zM8.4,40.8H9.6V42H8.4zM9.6,40.8H10.8V42H9.6zM12,40.8H13.2V42H12zM14.4,40.8H15.6V42H14.4zM15.6,40.8H16.8V42H15.6zM18,40.8H19.2V42H18zM19.2,40.8H20.4V42H19.2zM20.4,40.8H21.6V42H20.4zM22.8,40.8H24V42H22.8zM27.6,40.8H28.8V42H27.6zM31.2,40.8H32.4V42H31.2zM33.6,40.8H34.8V42H33.6zM34.8,40.8H36V42H34.8zM36,40.8H37.2V42H36zM37.2,40.8H38.4V42H37.2zM38.4,40.8H39.6V42H38.4zM39.6,40.8H40.8V42H39.6zM42,40.8H43.2V42H42zM43.2,40.8H44.4V42H43.2zM4.8,42H6V43.2H4.8zM12,42H13.2V43.2H12zM15.6,42H16.8V43.2H15.6zM16.8,42H18V43.2H16.8zM21.6,42H22.8V43.2H21.6zM24,42H25.2V43.2H24zM26.4,42H27.6V43.2H26.4zM27.6,42H28.8V43.2H27.6zM28.8,42H30V43.2H28.8zM31.2,42H32.4V43.2H31.2zM33.6,42H34.8V43.2H33.6zM34.8,42H36V43.2H34.8zM36,42H37.2V43.2H36zM37.2,42H38.4V43.2H37.2zM38.4,42H39.6V43.2H38.4zM39.6,42H40.8V43.2H39.6zM4.8,43.2H6V44.4H4.8zM6,43.2H7.2V44.4H6zM7.2,43.2H8.4V44.4H7.2zM8.4,43.2H9.6V44.4H8.4zM9.6,43.2H10.8V44.4H9.6zM10.8,43.2H12V44.4H10.8zM12,43.2H13.2V44.4H12zM14.4,43.2H15.6V44.4H14.4zM16.8,43.2H18V44.4H16.8zM19.2,43.2H20.4V44.4H19.2zM21.6,43.2H22.8V44.4H21.6zM24,43.2H25.2V44.4H24zM30,43.2H31.2V44.4H30zM33.6,43.2H34.8V44.4H33.6zM37.2,43.2H38.4V44.4H37.2zM38.4,43.2H39.6V44.4H38.4zM43.2,43.2H44.4V44.4H43.2z" id="qr-path" fill="#000000" fill-opacity="1" fill-rule="nonzero" stroke="none" /></svg><div style="color:#000;font-size:12px;font-weight:bold;margin-top:4px;">https://192.168.230.86:8443/omnipost-portal/office/mobile-cam/</div></div>
-<div class="controls">
-        <select id="shelfSelect">
-            {% for s in shelves %}
-            <option value="{{ s.id }}">Regał: {{ s.name }}</option>
-            {% endfor %}
-        </select>
-        <button id="btnStart"> Włącz Kamerę i Rozpocznij Analizę</button>
+<header>
+  <h1>OmniPost &amp; SmartShelf AI — Pulpit Operatora</h1>
+  <div class="nav-links">
+    <a href="/omnipost-portal/office/">Panel Główny</a>
+    <a href="/omnipost-portal/office/operations/">Operacje</a>
+    <a href="/omnipost-portal/office/mobile-cam/" target="_blank">Kamera / Symulator</a>
+    <a href="/admin/">Admin Django</a>
+  </div>
+</header>
+<div style="background:#111827; border-bottom:1px solid #1e293b; padding:10px 24px; display:flex; gap:10px; align-items:center;">
+  <span style="font-size:13px; color:#94a3b8; font-weight:600;">Tryb pracy kokpitu:</span>
+  <button class="btn btn-green" id="btnAppUsage" onclick="switchAppMode('usage')">🖥️ Tryb Użytkowania (Praca na żywo)</button>
+  <button class="btn btn-amber" id="btnAppCalib" onclick="switchAppMode('calib')">🛠️ Tryb Kalibracji (Wycinanie regałów i stref)</button>
+</div>
+<div class="layout">
+  <div>
+    <div class="card" id="calibWorkspaceCard">
+      <div class="toolbar">
+        <span class="badge">Stanowisko: {{ shelf.name }}</span>
+        <button class="btn btn-amber active" id="modeCalibBtn" onclick="setMode('calib')">Wytnij nowy regał (4 rogi)</button>
+        <button class="btn" id="modePolygonBtn" onclick="setMode('polygon')">Rysuj strefę półki</button>
+        <button class="btn btn-slate" onclick="showOriginalView()">Pełny oryginał</button>
+        <button class="btn btn-slate" onclick="setZoom(1)">Zoom 100%</button>
+        <button class="btn btn-slate" onclick="setZoom(2)">Zoom 200%</button>
+        <button class="btn btn-slate" onclick="setZoom(3)">Zoom 300%</button>
+        <button class="btn btn-slate" onclick="rotateFrame90()">Obróć 90°</button>
+        <button class="btn btn-slate" onclick="undoPoint()">Cofnij pkt</button>
+        <button class="btn btn-slate" onclick="clearPoints()">Wyczyść pkt</button>
+        <button class="btn btn-red" onclick="resetAllRacks()">Resetuj wycinki</button>
+        <button class="btn btn-green" onclick="runNowTick()">Skanuj AI</button>
+        <label class="btn btn-slate" style="margin:0; cursor:pointer;">Wgraj zdjęcie<input type="file" accept="image/*" style="display:none;" onchange="uploadLocalFrame(this)"></label>
+      </div>
+      <div class="stage-outer"><div class="stage-wrap"><img id="liveFrame" src="/omnipost-portal/office/live-frame.jpg?raw=1" alt="Podgląd kamery"><canvas id="overlayCanvas"></canvas></div></div>
+      <div id="statusLog"></div>
+      <div id="calibActionBar" style="margin-top:12px; background:#0f172a; padding:12px; border-radius:10px; border:1px solid #f59e0b;">
+        <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:end;">
+          <div style="flex:1; min-width:200px;"><label style="margin-top:0; color:#fde68a;">Nazwa wycinka regału (zaznacz 4 rogi powyżej)</label><input type="text" id="newRackName" placeholder="np. Regał Górny"></div>
+          <button class="btn btn-amber" style="height:36px;" onclick="saveActiveShape()">Zapisz wycinek regału</button>
+        </div>
+        <div style="margin-top:10px; border-top:1px solid #1e293b; padding-top:8px;">
+          <div style="font-size:12px; color:#fde68a; font-weight:600; margin-bottom:6px;">Zapisane wycinki regałów w bazie:</div>
+          <div id="calibRacksList" style="display:flex; flex-direction:column; gap:6px;"></div>
+        </div>
+      </div>
+      <div id="zoneActionBar" style="margin-top:12px; display:none; flex-wrap:wrap; gap:10px; align-items:end; background:#0f172a; padding:10px 12px; border-radius:10px; border:1px solid #22c55e;">
+        <div style="flex:1; min-width:170px;"><label style="margin-top:0; color:#86efac;">Nazwa strefy / przegródki</label><input type="text" id="zoneName" placeholder="np. Przegródka A1"></div>
+        <div style="flex:1; min-width:170px;"><label style="margin-top:0;">Odbiorca</label><select id="zoneRecipient"><option value="">-- Bez przypisania --</option>{% for r in recipients %}<option value="{{ r.id }}">{{ r.first_name }} {{ r.last_name }}</option>{% endfor %}</select></div>
+        <button class="btn btn-green" style="height:36px;" onclick="saveActiveShape()">Zapisz strefę</button>
+      </div>
     </div>
-    <div class="status-box" id="statusBox">
-        Status: Gotowy do pracy. Kliknij zielony przycisk powyżej.
+    <div class="card" id="usageRacksCard">
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; background:#0f172a; border:1px solid #1e293b; border-radius:10px; padding:12px 14px; margin-bottom:14px;">
+        <div style="display:flex; flex-direction:column; gap:4px; font-size:13px;">
+          <div><b style="color:#38bdf8;">Stan transmisji:</b> <span id="streamStatusBadge">Oczekiwanie na klatkę...</span></div>
+          <div><b style="color:#38bdf8;">Silnik AI:</b> <span id="aiCountdownBadge">Gotowy ({{ camera.get_trigger_mode_display }})</span></div>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <button class="btn btn-green" style="padding:10px 16px; font-size:13.5px;" onclick="runNowTick()">▶ Skanuj wszystkie półki teraz</button>
+        </div>
+      </div>
+      <h2>Wycięte regały z obrazu kamery i podgląd na żywo (<span id="racksCount">0</span>)</h2>
+      <div id="racksGrid" class="racks-grid" style="grid-template-columns: 1fr;"></div>
     </div>
-
+  </div>
+  <div>
+    <div class="card"><h2>Połącz telefon (QR)</h2><div class="qr-box"><div class="qr-svg">{{ qr_svg|safe }}</div><div style="font-size:12.5px; line-height:1.45;">Zeskanuj kod w Wi-Fi lub otwórz symulator:<br><a href="{{ mobile_url }}" target="_blank" style="color:#38bdf8; word-break:break-all;">{{ mobile_url }}</a></div></div></div>
+    <div class="card">
+      <h2>Ustawienia źródła kamery</h2>
+      <label>Typ źródła</label><select id="camSourceType" onchange="onSourceTypeChange()"><option value="ip_wifi" {% if camera.source_type == 'ip_wifi' %}selected{% endif %}>Smartfon QR / IP Wi-Fi</option><option value="usb" {% if camera.source_type == 'usb' %}selected{% endif %}>Kamera USB</option><option value="phone_usb" {% if camera.source_type == 'phone_usb' %}selected{% endif %}>Smartfon USB (ADB)</option></select>
+      <label>Adres strumienia / Indeks</label><input type="text" id="camSourceAddr" value="{{ camera.source_address }}">
+      <div class="row2"><div><label>Tryb AI</label><select id="camTriggerMode"><option value="motion" {% if camera.trigger_mode == 'motion' %}selected{% endif %}>Po odejściu człowieka</option><option value="interval" {% if camera.trigger_mode == 'interval' %}selected{% endif %}>Cyklicznie</option><option value="manual" {% if camera.trigger_mode == 'manual' %}selected{% endif %}>Ręcznie</option></select></div><div><label>Interwał (s)</label><input type="number" id="camInterval" value="{{ camera.interval_seconds }}" min="2" max="3600"></div></div>
+      <div class="row2"><div><label>Próg ostrości</label><input type="number" id="camBlur" value="{{ camera.blur_threshold }}" step="5"></div><div><label>Próg kontrastu</label><input type="number" id="camContrast" value="{{ camera.contrast_threshold }}" step="5"></div></div>
+      <button class="btn" style="width:100%; margin-top:12px;" onclick="saveCameraConfig()">Zapisz ustawienia kamery</button>
+    </div>
+    <div class="card"><h2>Zapisane strefy ({{ zones|length }})</h2><div id="zonesList">{% for z in zones %}<div class="zone-item"><div><b>{{ z.name }}</b><br><span style="color:#94a3b8;">{{ z.recipient|default:"Brak odbiorcy" }} ({{ z.polygon_points|length }} pkt)</span></div><a href="/omnipost-portal/office/api/zones/{{ z.id }}/delete/" class="btn btn-red" style="padding:5px 9px; text-decoration:none;">Usuń</a></div>{% empty %}<div style="color:#94a3b8; font-size:13px;">Brak zapisanych stref.</div>{% endfor %}</div></div>
+  </div>
+</div>
 <script>
-const video = document.getElementById("camVideo");
-const btn = document.getElementById("btnStart");
-const statusBox = document.getElementById("statusBox");
-let stream = null;
-let timer = null;
+const SHELF_ID = {{ shelf.id }};
+const SAVED_ZONES = {{ zones_json|safe }};
+let racksMap = {{ calibration_json|safe }};
+if (Array.isArray(racksMap)) racksMap = {};
+let activePoints = [];
+let drawMode = "calib";
+let focusedRackId = null;
 
-btn.onclick = async () => {
-    if (stream) {
-        stream.getTracks().forEach(t => t.stop());
-        stream = null;
-        clearInterval(timer);
-        btn.innerText = " Włącz Kamerę i Rozpocznij Analizę";
-        btn.className = "";
-        statusBox.innerHTML = "Status: Zatrzymano transmisję.";
-        return;
+const img = document.getElementById("liveFrame");
+const canvas = document.getElementById("overlayCanvas");
+const ctx = canvas.getContext("2d");
+
+function showMsg(txt, isErr=false) {
+  const el = document.getElementById("statusLog");
+  el.style.display = "block";
+  el.style.background = isErr ? "#7f1d1d" : "#064e3b";
+  el.style.color = isErr ? "#fecaca" : "#a7f3d0";
+  el.textContent = txt;
+}
+function getCookie(n) { const m = document.cookie.match("(^|;)\s*" + n + "\s*=\s*([^;]+)"); return m ? m.pop() : ""; }
+async function postJSON(url, payload) {
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "X-CSRFToken": getCookie("csrftoken") }, body: JSON.stringify(payload) });
+  return r.json();
+}
+function frameUrl() {
+  return focusedRackId ? `/omnipost-portal/office/live-frame.jpg?rack=${encodeURIComponent(focusedRackId)}&t=${Date.now()}` : `/omnipost-portal/office/live-frame.jpg?raw=1&t=${Date.now()}`;
+}
+function syncCanvasSize() {
+  if (img.clientWidth > 0 && img.clientHeight > 0) { canvas.width = img.clientWidth; canvas.height = img.clientHeight; redraw(); }
+}
+function redraw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const sx = canvas.width / (img.naturalWidth || canvas.width || 1);
+  const sy = canvas.height / (img.naturalHeight || canvas.height || 1);
+  if (!focusedRackId || document.getElementById("calibWorkspaceCard").style.display !== "none") {
+    Object.entries(racksMap).forEach(([rid, rdata]) => {
+      const pts = rdata.corners || [];
+      if (pts.length !== 4) return;
+      ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 2; ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      pts.forEach((p, i) => i === 0 ? ctx.moveTo(p[0]*sx, p[1]*sy) : ctx.lineTo(p[0]*sx, p[1]*sy));
+      ctx.closePath(); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = "#fde68a"; ctx.font = "bold 13px Segoe UI, sans-serif";
+      ctx.fillText(rdata.name || rid, pts[0][0]*sx + 5, pts[0][1]*sy + 16);
+    });
+  }
+  SAVED_ZONES.forEach(z => {
+    if (!z.points || z.points.length < 3) return;
+    ctx.fillStyle = "rgba(56,189,248,0.22)"; ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2;
+    ctx.beginPath(); z.points.forEach((p, i) => i === 0 ? ctx.moveTo(p[0]*sx, p[1]*sy) : ctx.lineTo(p[0]*sx, p[1]*sy));
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+  });
+  if (activePoints.length > 0) {
+    ctx.strokeStyle = drawMode === "calib" ? "#fbbf24" : "#22c55e";
+    ctx.fillStyle = drawMode === "calib" ? "rgba(251,191,36,0.25)" : "rgba(34,197,94,0.25)";
+    ctx.lineWidth = 2.5; ctx.beginPath();
+    activePoints.forEach((p, i) => i === 0 ? ctx.moveTo(p[0]*sx, p[1]*sy) : ctx.lineTo(p[0]*sx, p[1]*sy));
+    if (activePoints.length >= 3) ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    activePoints.forEach((p, idx) => {
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(p[0]*sx, p[1]*sy, 5, 0, Math.PI*2); ctx.fill();
+      ctx.fillText(String(idx + 1), p[0]*sx + 7, p[1]*sy - 5);
+    });
+  }
+}
+let zoomLevel = 1, draggingIdx = -1, selectedPtIdx = -1;
+function setZoom(z) {
+  zoomLevel = z;
+  const baseH = Math.round(window.innerHeight * 0.62);
+  img.style.maxHeight = (baseH * z) + "px";
+  setTimeout(syncCanvasSize, 40);
+  showMsg("Powiększenie: " + (z * 100) + "%. Kliknij punkt i przesuń myszką lub strzałkami klawiatury (co 1 px).");
+}
+function getImgCoords(e) {
+  const rect = canvas.getBoundingClientRect();
+  return [
+    Math.round(((e.clientX - rect.left) / rect.width) * (img.naturalWidth || rect.width)),
+    Math.round(((e.clientY - rect.top) / rect.height) * (img.naturalHeight || rect.height))
+  ];
+}
+canvas.addEventListener("mousedown", (e) => {
+  const [x, y] = getImgCoords(e);
+  const tol = Math.max(12, Math.round((img.naturalWidth || 800) * 0.02));
+  const hit = activePoints.findIndex(p => Math.hypot(p[0] - x, p[1] - y) <= tol);
+  if (hit !== -1) { draggingIdx = hit; selectedPtIdx = hit; redraw(); return; }
+  if (drawMode === "calib" && activePoints.length >= 4) activePoints = [];
+  activePoints.push([x, y]);
+  selectedPtIdx = activePoints.length - 1;
+  draggingIdx = selectedPtIdx;
+  redraw();
+});
+canvas.addEventListener("mousemove", (e) => {
+  if (draggingIdx === -1) return;
+  activePoints[draggingIdx] = getImgCoords(e);
+  redraw();
+});
+window.addEventListener("mouseup", () => { draggingIdx = -1; });
+window.addEventListener("keydown", (e) => {
+  if (selectedPtIdx < 0 || selectedPtIdx >= activePoints.length) return;
+  if (["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName)) return;
+  const step = e.shiftKey ? 5 : 1;
+  if (e.key === "ArrowUp") { activePoints[selectedPtIdx][1] -= step; e.preventDefault(); redraw(); }
+  if (e.key === "ArrowDown") { activePoints[selectedPtIdx][1] += step; e.preventDefault(); redraw(); }
+  if (e.key === "ArrowLeft") { activePoints[selectedPtIdx][0] -= step; e.preventDefault(); redraw(); }
+  if (e.key === "ArrowRight") { activePoints[selectedPtIdx][0] += step; e.preventDefault(); redraw(); }
+});
+function setMode(m) {
+  drawMode = m; activePoints = [];
+  if (m === "calib") focusedRackId = null;
+  document.getElementById("modeCalibBtn").classList.toggle("active", m === "calib");
+  document.getElementById("modePolygonBtn").classList.toggle("active", m === "polygon");
+  document.getElementById("calibActionBar").style.display = (m === "calib") ? "flex" : "none";
+  document.getElementById("zoneActionBar").style.display = (m === "polygon") ? "flex" : "none";
+  img.src = frameUrl(); redraw();
+}
+function showOriginalView() { focusedRackId = null; activePoints = []; img.src = frameUrl(); showMsg("Widok pełnego oryginału ze wszystkimi zaznaczonymi wycinkami."); }
+function focusRack(rid) { focusedRackId = rid; activePoints = []; img.src = frameUrl(); showMsg("Podgląd powiększonego wycinka: " + (racksMap[rid]?.name || rid)); }
+function undoPoint() { activePoints.pop(); redraw(); }
+function clearPoints() { activePoints = []; redraw(); }
+async function rotateFrame90() { await postJSON(`/omnipost-portal/office/api/cockpit/${SHELF_ID}/rotate/`, {}); activePoints = []; img.src = frameUrl(); renderRacksGrid(); setTimeout(syncCanvasSize, 120); }
+async function resetAllRacks() {
+  const d = await postJSON(`/omnipost-portal/office/api/cockpit/${SHELF_ID}/save-calibration/`, { reset_all: true });
+  if (d.ok) { racksMap = {}; focusedRackId = null; activePoints = []; renderRacksGrid(); setTimeout(syncCanvasSize, 120); img.src = frameUrl(); showMsg("Wyczyszczono wszystkie wycinki regałów."); }
+}
+async function deleteRack(rid) {
+  const d = await postJSON(`/omnipost-portal/office/api/cockpit/${SHELF_ID}/save-calibration/`, { delete_rack: rid });
+  if (d.ok) { racksMap = d.racks || {}; if (focusedRackId === rid) focusedRackId = null; renderRacksGrid(); setTimeout(syncCanvasSize, 120); img.src = frameUrl(); }
+}
+async function saveActiveShape() {
+  if (drawMode === "calib") {
+    if (activePoints.length !== 4) return showMsg("Zaznacz dokładnie 4 narożniki regału!", true);
+    const rack_name = document.getElementById("newRackName").value.trim();
+    const d = await postJSON(`/omnipost-portal/office/api/cockpit/${SHELF_ID}/save-calibration/`, { rack_id: editingRackId, rack_name, corners: activePoints }); editingRackId = null;
+    if (d.ok) { racksMap = d.racks || {}; activePoints = []; document.getElementById("newRackName").value = ""; renderRacksGrid(); setTimeout(syncCanvasSize, 120); redraw(); showMsg("Dodano nowy wycinek regału!"); }
+  } else {
+    if (activePoints.length < 4) return showMsg("Zaznacz minimum 4 punkty strefy!", true);
+    const name = document.getElementById("zoneName").value.trim() || ("Strefa " + (SAVED_ZONES.length + 1));
+    const recipient_id = document.getElementById("zoneRecipient").value || null;
+    const d = await postJSON("/omnipost-portal/office/api/cockpit/save-polygon/", { shelf_id: SHELF_ID, name, recipient_id, polygon_points: activePoints });
+    if (d.ok || d.status === "ok") setTimeout(() => location.reload(), 500);
+  }
+}
+let editingRackId = null;
+function editRackCorners(rid) {
+  const r = racksMap[rid];
+  if (!r) return;
+  editingRackId = rid;
+  activePoints = (r.corners || []).map(p => [p[0], p[1]]);
+  selectedPtIdx = activePoints.length ? 0 : -1;
+  document.getElementById("newRackName").value = r.name || rid;
+  redraw();
+  showMsg("Edytujesz punkty dla: " + (r.name || rid) + ". Przesuń rogi myszką lub strzałkami i kliknij Zapisz wycinek regału.");
+}
+function renderRacksGrid() {
+  const cList = document.getElementById("calibRacksList");
+  const items = Object.entries(racksMap);
+  if (cList) {
+    cList.innerHTML = items.length ? items.map(([rid, r], idx) => `
+      <div style="display:flex; justify-content:space-between; align-items:center; background:#1e293b; padding:6px 10px; border-radius:8px; font-size:12.5px;">
+        <span><b>#${idx+1} ${r.name || rid}</b> <span style="color:#94a3b8;">(${(r.corners||[]).length} narożniki)</span></span>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-slate" style="padding:4px 8px;" onclick="editRackCorners('${rid}')">Popraw rogi</button>
+          <button class="btn btn-red" style="padding:4px 8px;" onclick="deleteRack('${rid}')">Usuń</button>
+        </div>
+      </div>`).join("") : '<span style="color:#94a3b8; font-size:12px;">Brak zapisanych regałów. Kliknij 4 rogi na zdjęciu i zapisz.</span>';
+  }
+  const grid = document.getElementById("racksGrid");
+  const entries = Object.entries(racksMap);
+  document.getElementById("racksCount").textContent = entries.length;
+  if (!entries.length) { grid.innerHTML = '<div style="color:#94a3b8;font-size:13px;">Brak wyciętych regałów. Zaznacz 4 rogi na zdjęciu powyżej i kliknij Dodaj wycinek regału.</div>'; return; }
+  grid.innerHTML = entries.map(([rid, r]) => `
+    <div class="rack-card">
+      <div class="rack-head"><span>${r.name || rid}</span><div><button class="btn btn-slate" style="padding:4px 8px;margin-right:4px;" onclick="focusRack('${rid}')">Powiększ</button><button class="btn btn-red" style="padding:4px 8px;" onclick="deleteRack('${rid}')">Usuń</button></div></div>
+      <img class="rack-live-img" data-rid="${rid}" src="/omnipost-portal/office/live-frame.jpg?shelf_id=${SHELF_ID}&rack=${encodeURIComponent(rid)}&t=${Date.now()}" alt="${r.name}">
+      <div class="rack-info" id="rack-info-${rid}">Status AI: Gotowy do analizy wycinka (${(r.corners||[]).length} pkt kalibracji).</div>
+    </div>`).join("");
+}
+async function uploadLocalFrame(inp) {
+  if (!inp.files || !inp.files[0]) return;
+  const fd = new FormData(); fd.append("frame", inp.files[0], "local.jpg"); fd.append("fast", "1");
+  const r = await fetch(`/omnipost-portal/office/api/cockpit/${SHELF_ID}/tick/`, { method: "POST", body: fd });
+  if (r.ok) { img.src = frameUrl(); renderRacksGrid(); setTimeout(syncCanvasSize, 120); showMsg("Załadowano nowe zdjęcie!"); }
+}
+async function saveCameraConfig() {
+  const payload = { source_type: document.getElementById("camSourceType").value, source_address: document.getElementById("camSourceAddr").value.trim(), trigger_mode: document.getElementById("camTriggerMode").value, interval_seconds: parseInt(document.getElementById("camInterval").value || "15", 10), blur_threshold: parseFloat(document.getElementById("camBlur").value || "80"), contrast_threshold: parseFloat(document.getElementById("camContrast").value || "25") };
+  const d = await postJSON(`/omnipost-portal/office/api/cockpit/${SHELF_ID}/update-camera/`, payload);
+  if (d.ok) showMsg("Zapisano ustawienia kamery.");
+}
+let nextScanSec = parseInt(document.getElementById("camInterval")?.value || "15", 10);
+async function runNowTick() {
+  const badge = document.getElementById("aiCountdownBadge");
+  if (badge) badge.textContent = "Trwa analiza AI wszystkich wycinków...";
+  const d = await postJSON(`/omnipost-portal/office/api/cockpit/${SHELF_ID}/tick/`, {});
+  nextScanSec = d.interval_seconds || parseInt(document.getElementById("camInterval")?.value || "15", 10);
+  const sBadge = document.getElementById("streamStatusBadge");
+  if (sBadge) {
+    if (d.frame_age_sec !== null && d.frame_age_sec !== undefined) {
+      sBadge.innerHTML = d.frame_age_sec <= 10
+        ? `<span style="color:#4ade80;">● Aktywna (ostatnia klatka ${d.frame_age_sec} s temu)</span>`
+        : `<span style="color:#fbbf24;">● Wstrzymana (ostatnia klatka ${d.frame_age_sec} s temu)</span>`;
+    } else {
+      sBadge.innerHTML = `<span style="color:#f87171;">● Brak klatek ze strumienia</span>`;
     }
-
-    try {
-        stream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
-            audio: false
-        });
-        video.srcObject = stream;
-        btn.innerText = " Zatrzymaj Kamerę";
-        btn.className = "stop";
-
-        const canvas = document.createElement("canvas");
-        timer = setInterval(async () => {
-            document.getElementById("remoteImg").src="/omnipost-portal/office/live-frame.jpg?t="+Date.now(); return;
-            canvas.width = video.videoWidth;
-            canvas.height = video.videoHeight;
-            canvas.getContext("2d").drawImage(video, 0, 0);
-
-            canvas.toBlob(async (blob) => {
-                const shelfId = document.getElementById("shelfSelect").value;
-                const fd = new FormData();
-                fd.append("frame", blob, "mobile.jpg");
-
-                try {
-                    const res = await fetch(`/omnipost-portal/office/api/cockpit/${shelfId}/tick/`, {
-                        method: "POST",
-                        body: fd
-                    });
-                    const data = await res.json();
-                    if (data.ok) {
-                        statusBox.innerHTML = `
-                            <strong>Obiektyw:</strong> ${data.health.message}<br/>
-                            <strong>Ostrość:</strong> ${data.health.blur} | <strong>Kontrast:</strong> ${data.health.contrast}<br/>
-                            <strong>Strefy:</strong> ${data.zones.map(z => z.status_text).join("<br/>")}
-                        `;
-                    }
-                } catch (err) {
-                    statusBox.innerHTML = "Błąd wysyłania klatki: " + err.message;
-                }
-            }, "image/jpeg", 0.82);
-        }, 1200);
-    } catch (e) {
-        statusBox.innerHTML = "<strong>Błąd dostępu do aparatu:</strong> " + e.message;
-    }
-};
+  }
+  const txt = d.health ? `Ostrość: ${d.health.blur} | Kontrast: ${d.health.contrast} | ${d.health.message}` : "Analiza zakończona";
+  showMsg(txt);
+  if (d.racks_analysis) {
+    Object.entries(d.racks_analysis).forEach(([rid, hInfo]) => {
+      const box = document.getElementById("rack-info-" + rid);
+      if (box) {
+        const col = hInfo.ok ? "#4ade80" : "#fbbf24";
+        box.innerHTML = `<span style="color:${col}; font-weight:600;">${hInfo.message}</span> &bull; Ostrość: <b>${hInfo.blur}</b> | Kontrast: <b>${hInfo.contrast}</b>`;
+      }
+    });
+  }
+}
+setInterval(() => {
+  const mode = document.getElementById("camTriggerMode")?.value || "motion";
+  const b = document.getElementById("aiCountdownBadge");
+  if (!b) return;
+  if (mode === "manual") { b.textContent = "Tryb ręczny (kliknij przycisk obok, aby zeskanować)"; return; }
+  nextScanSec--;
+  if (nextScanSec <= 0) { runNowTick(); }
+  else { b.textContent = (mode === "motion" ? "Po odejściu człowieka" : "Cyklicznie") + ` — kolejny auto-skan za ${nextScanSec} s`; }
+}, 1000);
+function onSourceTypeChange() {
+  const t = document.getElementById("camSourceType").value, addr = document.getElementById("camSourceAddr");
+  addr.value = t === "usb" ? "0" : (t === "phone_usb" ? "http://localhost:8080/video" : "/omnipost-portal/office/live-frame.jpg");
+}
+function switchAppMode(appMode) {
+  const isCalib = (appMode === "calib");
+  document.getElementById("calibWorkspaceCard").style.display = isCalib ? "block" : "none";
+  document.getElementById("usageRacksCard").style.display = isCalib ? "none" : "block";
+  document.getElementById("btnAppCalib").style.outline = isCalib ? "2px solid #fff" : "none";
+  document.getElementById("btnAppUsage").style.outline = !isCalib ? "2px solid #fff" : "none";
+  if (isCalib) { showOriginalView(); setTimeout(syncCanvasSize, 80); }
+  else { renderRacksGrid(); }
+}
+switchAppMode(Object.keys(racksMap).length > 0 ? "usage" : "calib");
+window.addEventListener("resize", syncCanvasSize);
+img.addEventListener("load", syncCanvasSize);
+renderRacksGrid(); setTimeout(syncCanvasSize, 120);
+setInterval(() => {
+  const l = new Image(); l.onload = () => { img.src = l.src; }; l.src = frameUrl();
+  document.querySelectorAll(".rack-live-img").forEach(im => { const rid = im.dataset.rid; im.src = `/omnipost-portal/office/live-frame.jpg?shelf_id=${SHELF_ID}&rack=${encodeURIComponent(rid)}&t=${Date.now()}`; });
+}, 2500);
 </script>
 </body>
 </html>
-
-
-
-
-
-
-

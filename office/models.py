@@ -1,4 +1,5 @@
 from django.db import models
+import uuid
 from submissions.models import UploadedMaterial
 
 
@@ -254,6 +255,8 @@ class CameraDevice(models.Model):
     shelf = models.OneToOneField(
         Shelf,
         on_delete=models.CASCADE,
+        null=True,
+        blank=True,
         related_name="camera",
         verbose_name="Monitorowany regał / strefa",
     )
@@ -289,6 +292,10 @@ class CameraDevice(models.Model):
     last_contrast_score = models.FloatField(default=0.0)
     last_brightness_score = models.FloatField(default=0.0)
     last_checked_at = models.DateTimeField(null=True, blank=True)
+    token = models.UUIDField(default=uuid.uuid4, editable=False, null=True, blank=True)
+    last_heartbeat = models.DateTimeField(null=True, blank=True)
+    battery_level = models.IntegerField(null=True, blank=True)
+    current_shelf = models.ForeignKey('Shelf', on_delete=models.SET_NULL, null=True, blank=True, related_name='active_cameras')
 
     class Meta:
         verbose_name = "Konfiguracja kamery"
@@ -296,3 +303,46 @@ class CameraDevice(models.Model):
 
     def __str__(self):
         return f"{self.name} ({self.shelf.name}) - {self.get_source_type_display()}"
+
+import uuid
+
+# --- Nowe modele dla uniwersalnej architektury ---
+
+class ExaminationSession(models.Model):
+    """Grupuje seri? zdj?? z jednego 'egzaminu' p??ki, aby wyeliminowa? b??dy pojedynczych klatek."""
+    shelf = models.ForeignKey('Shelf', on_delete=models.CASCADE, related_name='examinations')
+    camera = models.ForeignKey(CameraDevice, on_delete=models.SET_NULL, null=True, blank=True)
+    started_at = models.DateTimeField(auto_now_add=True)
+    status = models.CharField(max_length=20, choices=[
+        ('pending', 'Oczekuj?ca'),
+        ('processing', 'Przetwarzanie'),
+        ('completed', 'Zako?czona'),
+        ('failed', 'B??d')
+    ], default='pending')
+    trigger_reason = models.CharField(max_length=50, blank=True, help_text="Np. 'motion_detected', 'scheduled'")
+
+    class Meta:
+        ordering = ['-started_at']
+        verbose_name = "Sesja Egzaminacyjna"
+        verbose_name_plural = "Sesje Egzaminacyjne"
+
+class NotificationTemplate(models.Model):
+    """Szablony powiadomie? z obs?ug? wielu j?zyk?w."""
+    LANGUAGE_CHOICES = [
+        ('pl', 'Polski'),
+        ('en', 'Angielski'),
+        ('de', 'Niemiecki'),
+    ]
+    name = models.CharField(max_length=100)
+    language = models.CharField(max_length=2, choices=LANGUAGE_CHOICES, default='pl')
+    subject = models.CharField(max_length=200)
+    body = models.TextField()
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        verbose_name = "Szablon Powiadomienia"
+        verbose_name_plural = "Szablony Powiadomie?"
+
+    def __str__(self):
+        return f"{self.name} [{self.get_language_display()}]"
+

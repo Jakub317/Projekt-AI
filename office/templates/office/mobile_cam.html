@@ -1,96 +1,122 @@
 <!DOCTYPE html>
 <html lang="pl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>OmniPost AI  Mobilny Sensor Kamery</title>
-    <style>
-        body { background: #090d16; color: #f8fafc; font-family: system-ui, sans-serif; margin: 0; padding: 16px; display: flex; flex-direction: column; align-items: center; }
-        h1 { font-size: 18px; color: #38bdf8; margin-bottom: 12px; text-align: center; }
-        video { width: 100%; max-width: 520px; border-radius: 12px; border: 2px solid #334155; background: #000; }
-        .controls { width: 100%; max-width: 520px; margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
-        select, button { width: 100%; padding: 14px; border-radius: 10px; font-size: 16px; font-weight: bold; border: none; }
-        select { background: #1e293b; color: #fff; border: 1px solid #475569; }
-        button { background: #16a34a; color: #fff; cursor: pointer; }
-        button.stop { background: #dc2626; }
-        .status-box { width: 100%; max-width: 520px; margin-top: 14px; background: #1e293b; padding: 12px; border-radius: 10px; font-size: 13px; line-height: 1.5; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OmniPost AI  Sensor Kamery / Symulator</title>
+<style>
+  body { background: #090d16; color: #f8fafc; font-family: system-ui, sans-serif; margin: 0; padding: 16px; display: flex; flex-direction: column; align-items: center; }
+  h1 { font-size: 18px; color: #38bdf8; margin-bottom: 12px; text-align: center; }
+  video, img.preview { width: 100%; max-width: 520px; border-radius: 12px; border: 2px solid #334155; background: #000; max-height: 340px; object-fit: contain; }
+  .controls { width: 100%; max-width: 520px; margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
+  select, button, input[type=file] { width: 100%; padding: 13px; border-radius: 10px; font-size: 15px; font-weight: bold; border: none; box-sizing: border-box; }
+  select, input[type=file] { background: #1e293b; color: #fff; border: 1px solid #475569; }
+  button { background: #16a34a; color: #fff; cursor: pointer; }
+  button.blue { background: #0284c7; }
+  button.stop { background: #dc2626; }
+  .status-box { width: 100%; max-width: 520px; margin-top: 14px; background: #1e293b; padding: 12px; border-radius: 10px; font-size: 13px; line-height: 1.5; }
+  .thumbs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+  .thumbs img { width: 64px; height: 48px; object-fit: cover; border-radius: 6px; border: 2px solid transparent; cursor: pointer; }
+  .thumbs img.active { border-color: #38bdf8; }
+</style>
 </head>
 <body>
-    <h1> OmniPost AI  Kamera Bezpośrednia (Zero Reklam)</h1>
-    <video id="camVideo" autoplay playsinline muted></video>
-    <div class="controls">
-        <select id="shelfSelect">
-            {% for s in shelves %}
-            <option value="{{ s.id }}">Regał: {{ s.name }}</option>
-            {% endfor %}
-        </select>
-        <button id="btnStart"> Włącz Kamerę i Rozpocznij Analizę</button>
-    </div>
-    <div class="status-box" id="statusBox">
-        Status: Gotowy do pracy. Kliknij zielony przycisk powyżej.
-    </div>
-
+  <h1> OmniPost AI  Kamera / Symulator Zdj??</h1>
+  <video id="camVideo" autoplay playsinline muted style="display:none;"></video>
+  <img id="simPreview" class="preview" alt="Podgl?d symulatora" style="display:none;" />
+  <div class="controls">
+    <select id="shelfSelect">
+      {% for s in shelves %}<option value="{{ s.id }}">Rega?: {{ s.name }}</option>{% endfor %}
+    </select>
+    <button id="btnStart"> U?yj aparatu na ?ywo</button>
+    <label style="font-size:13px; color:#94a3b8; margin-top:4px;">Lub wybierz zdj?cia rega?u z galerii (tryb symulacji na ?ywo):</label>
+    <input type="file" id="galleryInput" accept="image/*" multiple />
+    <div class="thumbs" id="thumbsBox"></div>
+    <button id="btnSim" class="blue" style="display:none;"> Strumieniuj wybrane zdj?cie jako kamer?</button>
+  </div>
+  <div class="status-box" id="statusBox">Gotowy. W??cz aparat lub wybierz zdj?cie z galerii.</div>
 <script>
 const video = document.getElementById("camVideo");
+const simPreview = document.getElementById("simPreview");
 const btn = document.getElementById("btnStart");
+const btnSim = document.getElementById("btnSim");
+const galleryInput = document.getElementById("galleryInput");
+const thumbsBox = document.getElementById("thumbsBox");
 const statusBox = document.getElementById("statusBox");
-let stream = null;
-let timer = null;
+let stream = null, timer = null, simImages = [], activeIdx = 0;
+
+function stopAll() {
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+  if (timer) { clearInterval(timer); timer = null; }
+  btn.innerText = " U?yj aparatu na ?ywo"; btn.className = "";
+  btnSim.innerText = " Strumieniuj wybrane zdj?cie jako kamer?"; btnSim.className = "blue";
+}
+
+function sendCanvasFrame(canvas) {
+  canvas.toBlob(async (blob) => {
+    const shelfId = document.getElementById("shelfSelect").value;
+    const fd = new FormData();
+    fd.append("frame", blob, "frame.jpg");
+    fd.append("fast", "1");
+    try {
+      const res = await fetch(`/omnipost-portal/office/api/cockpit/${shelfId}/tick/`, { method: "POST", body: fd });
+      if (res.ok) statusBox.innerHTML = " Klatka wys?ana (" + new Date().toLocaleTimeString() + ")  tryb lekki 800px";
+    } catch (e) { statusBox.innerHTML = "B??d sieci: " + e.message; }
+  }, "image/jpeg", 0.72);
+}
 
 btn.onclick = async () => {
-    if (stream) {
-        stream.getTracks().forEach(t => t.stop());
-        stream = null;
-        clearInterval(timer);
-        btn.innerText = " Włącz Kamerę i Rozpocznij Analizę";
-        btn.className = "";
-        statusBox.innerHTML = "Status: Zatrzymano transmisję.";
-        return;
-    }
+  if (stream) { stopAll(); statusBox.innerText = "Zatrzymano aparat."; return; }
+  stopAll();
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 800 }, height: { ideal: 600 } }, audio: false });
+    video.srcObject = stream; video.style.display = "block"; simPreview.style.display = "none";
+    btn.innerText = " Zatrzymaj aparat"; btn.className = "stop";
+    const c = document.createElement("canvas");
+    timer = setInterval(() => {
+      if (!video.videoWidth) return;
+      const scale = Math.min(1, 800 / video.videoWidth);
+      c.width = Math.round(video.videoWidth * scale); c.height = Math.round(video.videoHeight * scale);
+      c.getContext("2d").drawImage(video, 0, 0, c.width, c.height);
+      sendCanvasFrame(c);
+    }, 1800);
+  } catch (e) { statusBox.innerHTML = "Brak dost?pu do aparatu: " + e.message; }
+};
 
-    try {
-        stream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: environment, width: { ideal: 1280 }, height: { ideal: 720 } },
-            audio: false
-        });
-        video.srcObject = stream;
-        btn.innerText = " Zatrzymaj Kamerę";
-        btn.className = "stop";
+galleryInput.onchange = () => {
+  simImages = []; thumbsBox.innerHTML = "";
+  Array.from(galleryInput.files).forEach((file, idx) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image(); img.src = url;
+    img.onload = () => {
+      simImages.push(img);
+      const th = document.createElement("img"); th.src = url;
+      if (idx === 0) { th.className = "active"; simPreview.src = url; simPreview.style.display = "block"; video.style.display = "none"; }
+      th.onclick = () => {
+        activeIdx = idx; simPreview.src = url;
+        document.querySelectorAll(".thumbs img").forEach((el, i) => el.classList.toggle("active", i === idx));
+      };
+      thumbsBox.appendChild(th);
+      btnSim.style.display = "block";
+    };
+  });
+};
 
-        const canvas = document.createElement("canvas");
-        timer = setInterval(async () => {
-            if (!video.videoWidth) return;
-            canvas.width = video.videoWidth;
-            canvas.height = video.videoHeight;
-            canvas.getContext("2d").drawImage(video, 0, 0);
-
-            canvas.toBlob(async (blob) => {
-                const shelfId = document.getElementById("shelfSelect").value;
-                const fd = new FormData();
-                fd.append("frame", blob, "mobile.jpg");
-
-                try {
-                    const res = await fetch(`/omnipost-portal/office/api/cockpit/${shelfId}/tick/`, {
-                        method: "POST",
-                        body: fd
-                    });
-                    const data = await res.json();
-                    if (data.ok) {
-                        statusBox.innerHTML = `
-                            <strong>Obiektyw:</strong> ${data.health.message}<br/>
-                            <strong>Ostrość:</strong> ${data.health.blur} | <strong>Kontrast:</strong> ${data.health.contrast}<br/>
-                            <strong>Strefy:</strong> ${data.zones.map(z => z.status_text).join("<br/>")}
-                        `;
-                    }
-                } catch (err) {
-                    statusBox.innerHTML = "Błąd wysyłania klatki: " + err.message;
-                }
-            }, "image/jpeg", 0.82);
-        }, 1200);
-    } catch (e) {
-        statusBox.innerHTML = "<strong>Błąd dostępu do aparatu:</strong> " + e.message;
-    }
+btnSim.onclick = () => {
+  if (timer && !stream) { stopAll(); statusBox.innerText = "Zatrzymano symulator."; return; }
+  if (!simImages.length) return;
+  stopAll();
+  btnSim.innerText = " Zatrzymaj strumie? zdj?cia"; btnSim.className = "stop";
+  const c = document.createElement("canvas");
+  const pushOnce = () => {
+    const im = simImages[activeIdx] || simImages[0];
+    const scale = Math.min(1, 800 / im.naturalWidth);
+    c.width = Math.round(im.naturalWidth * scale); c.height = Math.round(im.naturalHeight * scale);
+    c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+    sendCanvasFrame(c);
+  };
+  pushOnce();
+  timer = setInterval(pushOnce, 2000);
 };
 </script>
 </body>

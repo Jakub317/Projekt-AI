@@ -318,82 +318,81 @@ def api_scan_pile(request):
 
 @csrf_exempt
 def api_cockpit_tick(request, shelf_id):
+    """Odbiera klatk? strumienia lub uruchamia natychmiastow? analiz? AI wszystkich wyci?tych rega??w i ich p??ek."""
+    import os, time, shutil, cv2, numpy as np
+    from .camera_service import warp_frame_with_calibration, evaluate_image_health
+    shelf = get_object_or_404(Shelf, id=shelf_id)
+    camera = get_object_or_404(CameraDevice, shelf=shelf)
+    os.makedirs("/app/media", exist_ok=True)
+    raw_path = "/app/media/latest_cam_raw.jpg"
+
     if request.method == "POST" and request.FILES.get("frame"):
-        import os
-        os.makedirs("/app/media", exist_ok=True)
-        raw_path = "/app/media/latest_cam_raw.jpg"
         tmp_path = "/app/media/latest_cam_raw.tmp.jpg"
         with open(tmp_path, "wb") as out:
             for chunk in request.FILES["frame"].chunks():
                 out.write(chunk)
         os.replace(tmp_path, raw_path)
-        os.replace(raw_path, "/app/media/latest_cam.jpg") if False else __import__("shutil").copyfile(raw_path, "/app/media/latest_cam.jpg")
+        shutil.copyfile(raw_path, "/app/media/latest_cam.jpg")
         if request.POST.get("fast") == "1":
             return JsonResponse({"ok": True, "fast": True})
-        if request.POST.get("fast") == "1":
-            return JsonResponse({"ok": True, "fast": True})
-    """Pobiera aktualną klatkę z kamery, sprawdza zdrowie obiektywu, ruch ludzi i stan półek."""
-    shelf = get_object_or_404(Shelf, id=shelf_id)
-    camera = get_object_or_404(CameraDevice, shelf=shelf)
 
-    zones_payload = []
-    for z in shelf.zones.select_related("recipient").all():
-        pending = Letter.objects.filter(
-            recipient=z.recipient,
-            frame__shelf=shelf,
-            status__in=["pending", "overdue"]
-        ).order_by("due_date").first()
-
-        zones_payload.append({
-            "id": z.id,
-            "name": z.name or f"Strefa {z.id}",
-            "slot_number": z.slot_number,
-            "recipient_name": str(z.recipient),
-            "x_pct": z.x_pct,
-            "y_pct": z.y_pct,
-            "w_pct": z.w_pct,
-            "h_pct": z.h_pct,
-            "polygon_points": z.polygon_points or [],
-            "pending_letter": {
-                "recipient": str(pending.recipient),
-                "due_date": pending.due_date.strftime("%d.%m.%Y"),
-                "doc_type": pending.document_type,
-            } if pending else None,
-        })
-
-    try:
-        result = capture_and_analyze_frame(camera, zones_payload)
-    except Exception as exc:
-        result = {"ok": False, "health": {"ok": False, "blur": 0, "contrast": 0, "message": f"B??d analizy: {exc}"}, "zones": []}
-    import os, time, cv2
-    from .camera_service import warp_frame_with_calibration, evaluate_frame_health
-    raw_path = "/app/media/latest_cam_raw.jpg"
     frame_age = round(time.time() - os.path.getmtime(raw_path), 1) if os.path.exists(raw_path) else None
     racks_analysis = {}
-    racks_cfg = camera.calibration_corners if isinstance(camera.calibration_corners, dict) else {}
-    if os.path.exists(raw_path) and racks_cfg:
+    raw_cfg = camera.calibration_corners if isinstance(camera.calibration_corners, dict) else {}
+    baselines = raw_cfg.get("_baselines", {}) if isinstance(raw_cfg.get("_baselines"), dict) else {}
+    save_base = (request.GET.get("save_baseline") == "1") or (b"save_baseline" in (request.body or b""))
+    all_zones = list(RecipientZone.objects.filter(shelf=shelf).select_related("recipient").order_by("id"))
+
+    if os.path.exists(raw_path):
         full_img = cv2.imread(raw_path)
         if full_img is not None:
-            for rid, rdata in racks_cfg.items():
+            for rid, rdata in raw_cfg.items():
+                if rid.startswith("_") or not isinstance(rdata, dict):
+                    continue
                 pts = rdata.get("corners", [])
-                if len(pts) == 4:
-                    crop = warp_frame_with_calibration(full_img, pts)
-                    h_info = evaluate_frame_health(crop, camera.blur_threshold, camera.contrast_threshold)
-                    gray = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)
-                    edges = cv2.Canny(gray, 60, 160)
-                    occ_pct = round(float((edges > 0).sum()) / max(edges.size, 1) * 100.0, 1)
-                    h_info["occupancy_pct"] = occ_pct
-                    h_info["summary"] = f"{h_info.get('message', 'OK')} | Wype?nienie/kraw?dzie: {occ_pct}% | Ostro??: {h_info.get('blur')} | Kontrast: {h_info.get('contrast')}"
-                    racks_analysis[rid] = h_info
-    result["racks_analysis"] = racks_analysis
-    result["frame_age_sec"] = frame_age
-    result["trigger_mode"] = camera.trigger_mode
-    result["interval_seconds"] = camera.interval_seconds
-    return JsonResponse(result)
+                if len(pts) != 4:
+                    continue
+                crop = warp_frame_with_calibration(full_img, pts)
+                h_info = evaluate_image_health(crop, camera)
+                gray = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)
+                edges = cv2.Canny(gray, 60, 160)
+                rack_zones = [z for z in all_zones if (z.name or "").startswith(f"[{rid}]")]
+                zones_out = []
+                for z in rack_zones:
+                    zpts = z.polygon_points or []
+                    if len(zpts) >= 3:
+                        mask = np.zeros(gray.shape, dtype=np.uint8)
+                        cv2.fillPoly(mask, [np.array(zpts, dtype=np.int32)], 255)
+                        z_pixels = int((mask > 0).sum())
+                        z_edges = int(((edges > 0) & (mask > 0)).sum())
+                        occ = round((z_edges / max(z_pixels, 1)) * 100.0, 1)
+                        zk = str(z.id)
+                        if save_base:
+                            baselines[zk] = occ
+                        base_val = baselines.get(zk)
+                        delta = round(occ - base_val, 1) if base_val is not None else None
+                        has_mail = (delta >= 3.0) if delta is not None else (occ >= 16.5)
+                        clean_name = (z.name or "").split("]", 1)[-1].strip()
+                        rec_name = f"{z.recipient.first_name} {z.recipient.last_name}" if z.recipient else "Brak"
+                        zones_out.append({"name": clean_name, "recipient": rec_name, "occupancy_pct": occ, "baseline_pct": base_val, "delta_pct": delta, "has_mail": has_mail})
+                h_info["zones"] = zones_out
+                racks_analysis[rid] = h_info
+    if save_base:
+        raw_cfg["_baselines"] = baselines
+        camera.calibration_corners = raw_cfg
+        camera.save(update_fields=["calibration_corners"])
+
+    return JsonResponse({
+        "ok": True,
+        "frame_age_sec": frame_age,
+        "trigger_mode": camera.trigger_mode,
+        "interval_seconds": camera.interval_seconds,
+        "racks_analysis": racks_analysis,
+        "health": next(iter(racks_analysis.values()), {"ok": True, "blur": 0, "contrast": 0, "message": "Brak skonfigurowanych rega??w"})
+    })
 
 
 
-@csrf_exempt
 def api_cockpit_save_polygon(request):
     """Tworzy lub aktualizuje stref? p??ki przypisan? do wybranego wycinka rega?u."""
     data = json.loads(request.body.decode("utf-8"))

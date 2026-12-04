@@ -374,6 +374,7 @@ def operator_cockpit(request, shelf_id=None):
         },
     )
     zones = shelf.zones.select_related("recipient").all()
+    zones_list = [{"id": z.id, "name": z.name, "points": z.polygon_points or [], "recipient_id": z.recipient_id, "recipient": f"{z.recipient.first_name} {z.recipient.last_name}".strip() if z.recipient else ""} for z in zones]
     recipients = Recipient.objects.all().order_by("last_name", "first_name")
 
     try:
@@ -401,7 +402,7 @@ def operator_cockpit(request, shelf_id=None):
     except Exception as e:
         qr_svg = f"<small style='color:#000'>{e}</small>"
 
-    zones_json = json.dumps([
+    zones_json = json.dumps(zones_list) if False else json.dumps([
         {
             "id": z.id,
             "name": z.name,
@@ -419,7 +420,7 @@ def operator_cockpit(request, shelf_id=None):
         "recipients": recipients,
         "mobile_url": mobile_url,
         "qr_svg": qr_svg,
-        "zones_json": zones_json,
+        "zones_json": json.dumps(zones_list), "_old_zones_json": zones_json,
         "calibration_json": json.dumps(camera.calibration_corners if isinstance(camera.calibration_corners, dict) else {}),
     })
 

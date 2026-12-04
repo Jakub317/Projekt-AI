@@ -225,7 +225,7 @@ function renderRackZonesList() {
     <div style="display:flex; justify-content:space-between; align-items:center; background:#1e293b; padding:6px 10px; border-radius:8px; font-size:12.5px;">
       <span><b>#${idx+1} ${(z.name || "").replace(/^\[[^\]]+\]\s*/, "")}</b> <span style="color:#94a3b8;">(${z.recipient || "Brak odbiorcy"}, ${(z.points||[]).length} pkt)</span></span>
       <div style="display:flex; gap:6px;">
-        <button class="btn btn-slate" style="padding:4px 8px;" onclick="editZoneCorners(${z.id})">Popraw rogi</button>
+        <button class="btn btn-slate" style="padding:4px 8px;" onclick="editZoneCorners(${z.id})">Edytuj / Popraw</button>
         <button class="btn btn-red" style="padding:4px 8px;" onclick="deleteZoneInline(${z.id})">Usuń</button>
       </div>
     </div>`).join("") : '<span style="color:#94a3b8; font-size:12px;">Brak zapisanych półek na tym regale. Zaznacz min. 4 rogi i kliknij Zapisz.</span>';
@@ -237,6 +237,7 @@ function editZoneCorners(zid) {
   activePoints = (z.points || []).map(p => [p[0], p[1]]);
   selectedPtIdx = activePoints.length ? 0 : -1;
   document.getElementById("zoneName").value = (z.name || "").replace(/^\[[^\]]+\]\s*/, "");
+  if (document.getElementById("zoneRecipient")) document.getElementById("zoneRecipient").value = z.recipient_id || "";
   redraw();
   showMsg("Edytujesz półkę: " + document.getElementById("zoneName").value);
 }
@@ -361,7 +362,7 @@ function renderRacksGrid() {
       <div style="display:flex; justify-content:space-between; align-items:center; background:#1e293b; padding:6px 10px; border-radius:8px; font-size:12.5px;">
         <span><b>#${idx+1} ${r.name || rid}</b> <span style="color:#94a3b8;">(${(r.corners||[]).length} narożniki)</span></span>
         <div style="display:flex; gap:6px;">
-          <button class="btn btn-slate" style="padding:4px 8px;" onclick="editRackCorners('${rid}')">Popraw rogi</button>
+          <button class="btn btn-slate" style="padding:4px 8px;" onclick="editRackCorners('${rid}')">Edytuj / Popraw</button>
           <button class="btn btn-red" style="padding:4px 8px;" onclick="deleteRack('${rid}')">Usuń</button>
         </div>
       </div>`).join("") : '<span style="color:#94a3b8; font-size:12px;">Brak zapisanych regałów. Kliknij 4 rogi na zdjęciu i zapisz.</span>';

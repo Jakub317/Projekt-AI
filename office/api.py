@@ -444,7 +444,7 @@ def api_cockpit_save_polygon(request):
             x_pct=round(min(xs), 2), y_pct=round(min(ys), 2),
             w_pct=round(max(xs) - min(xs), 2), h_pct=round(max(ys) - min(ys), 2)
         )
-    zones = [{"id": x.id, "name": x.name, "points": x.polygon_points, "recipient": str(x.recipient) if x.recipient else ""} for x in RecipientZone.objects.filter(shelf=shelf).order_by("id")]
+    zones = [{"id": x.id, "name": x.name, "points": x.polygon_points, "recipient_id": x.recipient_id, "recipient": str(x.recipient) if x.recipient else ""} for x in RecipientZone.objects.filter(shelf=shelf).order_by("id")]
     return JsonResponse({"ok": True, "zone_id": z.id, "zones": zones})
 
 

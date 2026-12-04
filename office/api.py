@@ -393,38 +393,46 @@ def api_cockpit_tick(request, shelf_id):
 
 
 
-def api_cockpit_save_polygon(request):
-    """Zapisuje wyklikane przez operatora wierzchołki półki (4 lub więcej) i oblicza pole mapowania."""
-    data = json.loads(request.body.decode("utf-8"))
-    zone_id = data.get("zone_id")
-    points = data.get("points", [])
-
-    if len(points) < 4:
-        return JsonResponse({"ok": False, "error": "Wymagane są minimum 4 wierzchołki półki."}, status=400)
-
-    zone = get_object_or_404(RecipientZone, id=zone_id)
-    area_pct = calculate_polygon_area_pct(points)
-
-    xs = [p[0] for p in points]
-    ys = [p[1] for p in points]
-    zone.polygon_points = points
-    zone.area_pct = area_pct
-    zone.x_pct = round(min(xs), 2)
-    zone.y_pct = round(min(ys), 2)
-    zone.w_pct = round(max(xs) - min(xs), 2)
-    zone.h_pct = round(max(ys) - min(ys), 2)
-    zone.save()
-
-    return JsonResponse({
-        "ok": True,
-        "zone_id": zone.id,
-        "vertices": len(points),
-        "area_pct": area_pct,
-    })
-
-
-
 @csrf_exempt
+def api_cockpit_save_polygon(request):
+    """Tworzy lub aktualizuje stref? p??ki przypisan? do wybranego wycinka rega?u."""
+    data = json.loads(request.body.decode("utf-8"))
+    shelf = get_object_or_404(Shelf, id=data.get("shelf_id"))
+    zone_id = data.get("zone_id")
+    rack_id = (data.get("rack_id") or "").strip()
+    raw_name = (data.get("name") or "P??ka").strip()
+    full_name = f"[{rack_id}] {raw_name}" if (rack_id and not raw_name.startswith("[")) else raw_name
+    pts = data.get("polygon_points") or data.get("points", [])
+    if len(pts) < 4:
+        return JsonResponse({"ok": False, "error": "Wymagane s? minimum 4 punkty p??ki."}, status=400)
+    xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+    n = len(pts)
+    area_px = 0.5 * abs(sum(pts[i][0] * pts[(i + 1) % n][1] - pts[(i + 1) % n][0] * pts[i][1] for i in range(n)))
+    area = round(area_px / 10000.0, 2)
+    rec_id = data.get("recipient_id") or None
+    if not rec_id:
+        first_rec = Recipient.objects.first()
+        if not first_rec:
+            first_rec = Recipient.objects.create(first_name="P??ka", last_name="Og?lna", email="ogolna@omnipost.local")
+        rec_id = first_rec.id
+    if zone_id:
+        z = get_object_or_404(RecipientZone, id=zone_id)
+        z.name = full_name
+        z.recipient_id = rec_id
+        z.polygon_points = pts
+        z.area_pct = area
+        z.save()
+    else:
+        z = RecipientZone.objects.create(
+            shelf=shelf, recipient_id=rec_id, name=full_name, polygon_points=pts, area_pct=area,
+            x_pct=round(min(xs), 2), y_pct=round(min(ys), 2),
+            w_pct=round(max(xs) - min(xs), 2), h_pct=round(max(ys) - min(ys), 2)
+        )
+    zones = [{"id": x.id, "name": x.name, "points": x.polygon_points, "recipient": str(x.recipient) if x.recipient else ""} for x in RecipientZone.objects.filter(shelf=shelf).order_by("id")]
+    return JsonResponse({"ok": True, "zone_id": z.id, "zones": zones})
+
+
+
 def api_cockpit_save_calibration(request, shelf_id):
     """Dynamicznie dodaje, aktualizuje lub usuwa wycinek rega?u na kadrze kamery."""
     shelf = get_object_or_404(Shelf, id=shelf_id)

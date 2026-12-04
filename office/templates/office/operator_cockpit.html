@@ -57,8 +57,8 @@
     <div class="card" id="calibWorkspaceCard">
       <div class="toolbar">
         <span class="badge">Stanowisko: {{ shelf.name }}</span>
-        <button class="btn btn-amber active" id="modeCalibBtn" onclick="setMode('calib')">Wytnij nowy regał (4 rogi)</button>
-        <button class="btn" id="modePolygonBtn" onclick="setMode('polygon')">Rysuj strefę półki</button>
+        <button class="btn btn-amber active" id="modeCalibBtn" onclick="setMode('calib')">Krok 1: Wytnij regały</button>
+        <button class="btn" id="modePolygonBtn" onclick="setMode('polygon')">Krok 2: Dodaj półki na regale</button>
         <button class="btn btn-slate" onclick="showOriginalView()">Pełny oryginał</button>
         <button class="btn btn-slate" onclick="setZoom(1)">Zoom 100%</button>
         <button class="btn btn-slate" onclick="setZoom(2)">Zoom 200%</button>
@@ -82,10 +82,17 @@
           <div id="calibRacksList" style="display:flex; flex-direction:column; gap:6px;"></div>
         </div>
       </div>
-      <div id="zoneActionBar" style="margin-top:12px; display:none; flex-wrap:wrap; gap:10px; align-items:end; background:#0f172a; padding:10px 12px; border-radius:10px; border:1px solid #22c55e;">
-        <div style="flex:1; min-width:170px;"><label style="margin-top:0; color:#86efac;">Nazwa strefy / przegródki</label><input type="text" id="zoneName" placeholder="np. Przegródka A1"></div>
-        <div style="flex:1; min-width:170px;"><label style="margin-top:0;">Odbiorca</label><select id="zoneRecipient"><option value="">-- Bez przypisania --</option>{% for r in recipients %}<option value="{{ r.id }}">{{ r.first_name }} {{ r.last_name }}</option>{% endfor %}</select></div>
-        <button class="btn btn-green" style="height:36px;" onclick="saveActiveShape()">Zapisz strefę</button>
+      <div id="zoneActionBar" style="margin-top:12px; display:none; background:#0f172a; padding:12px; border-radius:10px; border:1px solid #22c55e;">
+        <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:end;">
+          <div style="flex:1; min-width:180px;"><label style="margin-top:0; color:#86efac;">1. Wybierz wycięty regał</label><select id="zoneRackSelect" onchange="onSelectRackForZones()"></select></div>
+          <div style="flex:1; min-width:170px;"><label style="margin-top:0; color:#86efac;">2. Nazwa półki / przegródki</label><input type="text" id="zoneName" placeholder="np. Półka 1"></div>
+          <div style="flex:1; min-width:160px;"><label style="margin-top:0;">3. Odbiorca</label><select id="zoneRecipient"><option value="">-- Bez przypisania --</option>{% for r in recipients %}<option value="{{ r.id }}">{{ r.first_name }} {{ r.last_name }}</option>{% endfor %}</select></div>
+          <button class="btn btn-green" style="height:36px;" onclick="saveActiveShape()">Zapisz półkę na tym regale</button>
+        </div>
+        <div style="margin-top:10px; border-top:1px solid #1e293b; padding-top:8px;">
+          <div style="font-size:12px; color:#86efac; font-weight:600; margin-bottom:6px;">Zapisane półki na wybranym regale:</div>
+          <div id="rackZonesList" style="display:flex; flex-direction:column; gap:6px;"></div>
+        </div>
       </div>
     </div>
     <div class="card" id="usageRacksCard">
@@ -141,7 +148,9 @@ async function postJSON(url, payload) {
   return r.json();
 }
 function frameUrl() {
-  return focusedRackId ? `/omnipost-portal/office/live-frame.jpg?rack=${encodeURIComponent(focusedRackId)}&t=${Date.now()}` : `/omnipost-portal/office/live-frame.jpg?raw=1&t=${Date.now()}`;
+  return focusedRackId
+    ? `/omnipost-portal/office/live-frame.jpg?shelf_id=${SHELF_ID}&rack=${encodeURIComponent(focusedRackId)}&t=${Date.now()}`
+    : `/omnipost-portal/office/live-frame.jpg?raw=1&t=${Date.now()}`;
 }
 function syncCanvasSize() {
   if (img.clientWidth > 0 && img.clientHeight > 0) { canvas.width = img.clientWidth; canvas.height = img.clientHeight; redraw(); }
@@ -162,8 +171,10 @@ function redraw() {
       ctx.fillText(rdata.name || rid, pts[0][0]*sx + 5, pts[0][1]*sy + 16);
     });
   }
-  SAVED_ZONES.forEach(z => {
+  savedZonesList.forEach(z => {
     if (!z.points || z.points.length < 3) return;
+    if (focusedRackId && !(z.name || "").startsWith("[" + focusedRackId + "]")) return;
+    if (!focusedRackId && (z.name || "").startsWith("[rack_")) return;
     ctx.fillStyle = "rgba(56,189,248,0.22)"; ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2;
     ctx.beginPath(); z.points.forEach((p, i) => i === 0 ? ctx.moveTo(p[0]*sx, p[1]*sy) : ctx.lineTo(p[0]*sx, p[1]*sy));
     ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -182,12 +193,53 @@ function redraw() {
   }
 }
 let zoomLevel = 1, draggingIdx = -1, selectedPtIdx = -1;
+let savedZonesList = Array.isArray(SAVED_ZONES) ? SAVED_ZONES : [];
+let editingZoneId = null;
 function setZoom(z) {
   zoomLevel = z;
-  const baseH = Math.round(window.innerHeight * 0.62);
-  img.style.maxHeight = (baseH * z) + "px";
-  setTimeout(syncCanvasSize, 40);
-  showMsg("Powiększenie: " + (z * 100) + "%. Kliknij punkt i przesuń myszką lub strzałkami klawiatury (co 1 px).");
+  const wrap = img.parentElement;
+  if (z === 1) {
+    wrap.style.width = "auto";
+    img.style.width = "auto";
+    img.style.maxWidth = "100%";
+    img.style.maxHeight = "62vh";
+  } else {
+    wrap.style.width = (100 * z) + "%";
+    img.style.width = "100%";
+    img.style.maxWidth = "none";
+    img.style.maxHeight = "none";
+  }
+  setTimeout(syncCanvasSize, 50);
+  showMsg("Powiększenie: " + (z * 100) + "%. Kliknij punkt i przesuń myszką lub strzałkami (co 1 px).");
+}
+function renderRackZonesList() {
+  const box = document.getElementById("rackZonesList");
+  if (!box) return;
+  const rid = document.getElementById("zoneRackSelect")?.value || "";
+  const filtered = savedZonesList.filter(z => rid ? (z.name || "").startsWith("[" + rid + "]") : !(z.name || "").startsWith("[rack_"));
+  box.innerHTML = filtered.length ? filtered.map((z, idx) => `
+    <div style="display:flex; justify-content:space-between; align-items:center; background:#1e293b; padding:6px 10px; border-radius:8px; font-size:12.5px;">
+      <span><b>#${idx+1} ${(z.name || "").replace(/^\[[^\]]+\]\s*/, "")}</b> <span style="color:#94a3b8;">(${z.recipient || "Brak odbiorcy"}, ${(z.points||[]).length} pkt)</span></span>
+      <div style="display:flex; gap:6px;">
+        <button class="btn btn-slate" style="padding:4px 8px;" onclick="editZoneCorners(${z.id})">Popraw rogi</button>
+        <button class="btn btn-red" style="padding:4px 8px;" onclick="deleteZoneInline(${z.id})">Usuń</button>
+      </div>
+    </div>`).join("") : '<span style="color:#94a3b8; font-size:12px;">Brak zapisanych półek na tym regale. Zaznacz min. 4 rogi i kliknij Zapisz.</span>';
+}
+function editZoneCorners(zid) {
+  const z = savedZonesList.find(x => x.id === zid);
+  if (!z) return;
+  editingZoneId = zid;
+  activePoints = (z.points || []).map(p => [p[0], p[1]]);
+  selectedPtIdx = activePoints.length ? 0 : -1;
+  document.getElementById("zoneName").value = (z.name || "").replace(/^\[[^\]]+\]\s*/, "");
+  redraw();
+  showMsg("Edytujesz półkę: " + document.getElementById("zoneName").value);
+}
+async function deleteZoneInline(zid) {
+  await fetch(`/omnipost-portal/office/api/zones/${zid}/delete/`);
+  savedZonesList = savedZonesList.filter(x => x.id !== zid);
+  renderRackZonesList(); redraw();
 }
 function getImgCoords(e) {
   const rect = canvas.getBoundingClientRect();
@@ -222,14 +274,36 @@ window.addEventListener("keydown", (e) => {
   if (e.key === "ArrowLeft") { activePoints[selectedPtIdx][0] -= step; e.preventDefault(); redraw(); }
   if (e.key === "ArrowRight") { activePoints[selectedPtIdx][0] += step; e.preventDefault(); redraw(); }
 });
+function populateZoneRackSelect() {
+  const sel = document.getElementById("zoneRackSelect");
+  if (!sel) return;
+  const entries = Object.entries(racksMap);
+  sel.innerHTML = entries.length
+    ? entries.map(([rid, r]) => `<option value="${rid}">${r.name || rid}</option>`).join("")
+    : `<option value="">-- Najpierw wytnij regał w Kroku 1 --</option>`;
+}
+function onSelectRackForZones() {
+  const sel = document.getElementById("zoneRackSelect");
+  focusedRackId = sel && sel.value ? sel.value : null;
+  activePoints = [];
+  img.src = frameUrl();
+  setTimeout(syncCanvasSize, 80);
+  renderRackZonesList(); renderRackZonesList(); if (focusedRackId) showMsg("Pracujesz na wycinku regału: " + (racksMap[focusedRackId]?.name || focusedRackId) + ". Użyj Zoom 200%/300% i zaznacz półki.");
+}
 function setMode(m) {
   drawMode = m; activePoints = [];
-  if (m === "calib") focusedRackId = null;
   document.getElementById("modeCalibBtn").classList.toggle("active", m === "calib");
   document.getElementById("modePolygonBtn").classList.toggle("active", m === "polygon");
-  document.getElementById("calibActionBar").style.display = (m === "calib") ? "flex" : "none";
-  document.getElementById("zoneActionBar").style.display = (m === "polygon") ? "flex" : "none";
-  img.src = frameUrl(); redraw();
+  document.getElementById("calibActionBar").style.display = (m === "calib") ? "block" : "none";
+  document.getElementById("zoneActionBar").style.display = (m === "polygon") ? "block" : "none";
+  if (m === "calib") {
+    focusedRackId = null;
+    img.src = frameUrl();
+    redraw();
+  } else {
+    populateZoneRackSelect();
+    onSelectRackForZones();
+  }
 }
 function showOriginalView() { focusedRackId = null; activePoints = []; img.src = frameUrl(); showMsg("Widok pełnego oryginału ze wszystkimi zaznaczonymi wycinkami."); }
 function focusRack(rid) { focusedRackId = rid; activePoints = []; img.src = frameUrl(); showMsg("Podgląd powiększonego wycinka: " + (racksMap[rid]?.name || rid)); }
@@ -254,8 +328,9 @@ async function saveActiveShape() {
     if (activePoints.length < 4) return showMsg("Zaznacz minimum 4 punkty strefy!", true);
     const name = document.getElementById("zoneName").value.trim() || ("Strefa " + (SAVED_ZONES.length + 1));
     const recipient_id = document.getElementById("zoneRecipient").value || null;
-    const d = await postJSON("/omnipost-portal/office/api/cockpit/save-polygon/", { shelf_id: SHELF_ID, name, recipient_id, polygon_points: activePoints });
-    if (d.ok || d.status === "ok") setTimeout(() => location.reload(), 500);
+    const rack_id = document.getElementById("zoneRackSelect")?.value || "";
+    const d = await postJSON("/omnipost-portal/office/api/cockpit/save-polygon/", { zone_id: editingZoneId, shelf_id: SHELF_ID, rack_id, name, recipient_id, polygon_points: activePoints });
+    if (d.ok) { editingZoneId = null; activePoints = []; document.getElementById("zoneName").value = ""; if (d.zones) savedZonesList = d.zones; renderRackZonesList(); redraw(); showMsg("Zapisano półkę na wybranym regale!"); } else { showMsg(d.error || "Błąd zapisu półki", true); }
   }
 }
 let editingRackId = null;

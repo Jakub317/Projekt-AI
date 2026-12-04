@@ -354,8 +354,23 @@ def api_cockpit_tick(request, shelf_id):
                     continue
                 crop = warp_frame_with_calibration(full_img, pts)
                 h_info = evaluate_image_health(crop, camera)
+                cfg_light = raw_cfg.get("_settings", {}) if isinstance(raw_cfg.get("_settings"), dict) else {}
+                min_bright = float(cfg_light.get("min_brightness", 35))
+                delta_thr = float(cfg_light.get("delta_threshold", 3.5))
+                use_clahe = bool(cfg_light.get("use_clahe", True))
                 gray = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)
-                edges = cv2.Canny(gray, 60, 160)
+                mean_bright = round(float(gray.mean()), 1)
+                if use_clahe:
+                    clahe = cv2.createCLAHE(clipLimit=2.5, tileGridSize=(8, 8))
+                    proc_gray = clahe.apply(gray)
+                else:
+                    proc_gray = gray
+                med = float(np.median(proc_gray))
+                edges = cv2.Canny(proc_gray, max(20, int(0.66 * med)), min(240, int(1.33 * med)))
+                h_info["brightness"] = mean_bright
+                if mean_bright < min_bright:
+                    h_info["ok"] = False
+                    h_info["message"] = f"Zbyt ciemno ({mean_bright} < {min_bright})  detekcja wstrzymana"
                 rack_zones = [z for z in all_zones if (z.name or "").startswith(f"[{rid}]")]
                 zones_out = []
                 for z in rack_zones:
@@ -371,7 +386,7 @@ def api_cockpit_tick(request, shelf_id):
                             baselines[zk] = occ
                         base_val = baselines.get(zk)
                         delta = round(occ - base_val, 1) if base_val is not None else None
-                        has_mail = (delta >= 3.0) if delta is not None else (occ >= 16.5)
+                        has_mail = False if mean_bright < min_bright else ((delta >= delta_thr) if delta is not None else (occ >= 16.5))
                         clean_name = (z.name or "").split("]", 1)[-1].strip()
                         rec_name = f"{z.recipient.first_name} {z.recipient.last_name}" if z.recipient else "Brak"
                         zones_out.append({"name": clean_name, "recipient": rec_name, "occupancy_pct": occ, "baseline_pct": base_val, "delta_pct": delta, "has_mail": has_mail})
@@ -477,6 +492,13 @@ def api_cockpit_update_camera(request, shelf_id):
     camera.motion_settle_seconds = int(data.get("motion_settle_seconds", camera.motion_settle_seconds))
     camera.blur_threshold = float(data.get("blur_threshold", camera.blur_threshold))
     camera.contrast_threshold = float(data.get("contrast_threshold", camera.contrast_threshold))
+    cal = camera.calibration_corners if isinstance(camera.calibration_corners, dict) else {}
+    cal["_settings"] = {
+        "min_brightness": float(data.get("min_brightness", 35)),
+        "delta_threshold": float(data.get("delta_threshold", 3.5)),
+        "use_clahe": bool(data.get("use_clahe", True)),
+    }
+    camera.calibration_corners = cal
     camera.save()
 
     return JsonResponse({"ok": True})

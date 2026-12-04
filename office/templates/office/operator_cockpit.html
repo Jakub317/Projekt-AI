@@ -118,6 +118,8 @@
       <label>Adres strumienia / Indeks</label><input type="text" id="camSourceAddr" value="{{ camera.source_address }}">
       <div class="row2"><div><label>Tryb AI</label><select id="camTriggerMode"><option value="motion" {% if camera.trigger_mode == 'motion' %}selected{% endif %}>Po odejściu człowieka</option><option value="interval" {% if camera.trigger_mode == 'interval' %}selected{% endif %}>Cyklicznie</option><option value="manual" {% if camera.trigger_mode == 'manual' %}selected{% endif %}>Ręcznie</option></select></div><div><label>Interwał (s)</label><input type="number" id="camInterval" value="{{ camera.interval_seconds }}" min="2" max="3600"></div></div>
       <div class="row2"><div><label>Próg ostrości</label><input type="number" id="camBlur" value="{{ camera.blur_threshold }}" step="5"></div><div><label>Próg kontrastu</label><input type="number" id="camContrast" value="{{ camera.contrast_threshold }}" step="5"></div></div>
+      <div class="row2"><div><label>Min. jasność (0-255)</label><input type="number" id="camMinBright" value="35" min="5" max="200" step="5"></div><div><label>Czułość przesyłki (+%)</label><input type="number" id="camDeltaThr" value="3.5" min="0.5" max="30" step="0.5"></div></div>
+      <label style="display:flex; align-items:center; gap:8px; margin-top:10px; color:#cbd5e1; cursor:pointer;"><input type="checkbox" id="camUseClahe" checked style="width:auto;"> Automatyczna korekcja oświetlenia (CLAHE)</label>
       <button class="btn" style="width:100%; margin-top:12px;" onclick="saveCameraConfig()">Zapisz ustawienia kamery</button>
     </div>
     <div class="card"><h2>Zapisane strefy ({{ zones|length }})</h2><div id="zonesList">{% for z in zones %}<div class="zone-item"><div><b>{{ z.name }}</b><br><span style="color:#94a3b8;">{{ z.recipient|default:"Brak odbiorcy" }} ({{ z.polygon_points|length }} pkt)</span></div><a href="/omnipost-portal/office/api/zones/{{ z.id }}/delete/" class="btn btn-red" style="padding:5px 9px; text-decoration:none;">Usuń</a></div>{% empty %}<div style="color:#94a3b8; font-size:13px;">Brak zapisanych stref.</div>{% endfor %}</div></div>
@@ -310,7 +312,12 @@ function showOriginalView() { focusedRackId = null; activePoints = []; img.src =
 function focusRack(rid) { focusedRackId = rid; activePoints = []; img.src = frameUrl(); showMsg("Podgląd powiększonego wycinka: " + (racksMap[rid]?.name || rid)); }
 function undoPoint() { activePoints.pop(); redraw(); }
 function clearPoints() { activePoints = []; redraw(); }
-async function rotateFrame90() { await postJSON(`/omnipost-portal/office/api/cockpit/${SHELF_ID}/rotate/`, {}); activePoints = []; img.src = frameUrl(); renderRacksGrid(); setTimeout(syncCanvasSize, 120); }
+async function rotateFrame90() { await postJSON(`/omnipost-portal/office/api/cockpit/${SHELF_ID}/rotate/`, {}); activePoints = []; img.src = frameUrl(); if (racksMap && racksMap._settings) {
+  document.getElementById("camMinBright").value = racksMap._settings.min_brightness ?? 35;
+  document.getElementById("camDeltaThr").value = racksMap._settings.delta_threshold ?? 3.5;
+  document.getElementById("camUseClahe").checked = racksMap._settings.use_clahe !== false;
+}
+renderRacksGrid(); setTimeout(syncCanvasSize, 120); }
 async function resetAllRacks() {
   const d = await postJSON(`/omnipost-portal/office/api/cockpit/${SHELF_ID}/save-calibration/`, { reset_all: true });
   if (d.ok) { racksMap = {}; focusedRackId = null; activePoints = []; renderRacksGrid(); setTimeout(syncCanvasSize, 120); img.src = frameUrl(); showMsg("Wyczyszczono wszystkie wycinki regałów."); }
@@ -376,7 +383,11 @@ async function uploadLocalFrame(inp) {
   if (r.ok) { img.src = frameUrl(); renderRacksGrid(); setTimeout(syncCanvasSize, 120); showMsg("Załadowano nowe zdjęcie!"); }
 }
 async function saveCameraConfig() {
-  const payload = { source_type: document.getElementById("camSourceType").value, source_address: document.getElementById("camSourceAddr").value.trim(), trigger_mode: document.getElementById("camTriggerMode").value, interval_seconds: parseInt(document.getElementById("camInterval").value || "15", 10), blur_threshold: parseFloat(document.getElementById("camBlur").value || "80"), contrast_threshold: parseFloat(document.getElementById("camContrast").value || "25") };
+  const payload = { source_type: document.getElementById("camSourceType").value, source_address: document.getElementById("camSourceAddr").value.trim(), trigger_mode: document.getElementById("camTriggerMode").value, interval_seconds: parseInt(document.getElementById("camInterval").value || "15", 10), blur_threshold: parseFloat(document.getElementById("camBlur").value || "80"), contrast_threshold: parseFloat(document.getElementById("camContrast").value || "25"),
+    min_brightness: parseFloat(document.getElementById("camMinBright").value || "35"),
+    delta_threshold: parseFloat(document.getElementById("camDeltaThr").value || "3.5"),
+    use_clahe: document.getElementById("camUseClahe").checked
+  };
   const d = await postJSON(`/omnipost-portal/office/api/cockpit/${SHELF_ID}/update-camera/`, payload);
   if (d.ok) showMsg("Zapisano ustawienia kamery.");
 }

@@ -386,10 +386,12 @@ def api_cockpit_tick(request, shelf_id):
                             baselines[zk] = occ
                         base_val = baselines.get(zk)
                         delta = round(occ - base_val, 1) if base_val is not None else None
-                        has_mail = False if mean_bright < min_bright else ((delta >= delta_thr) if delta is not None else (occ >= 16.5))
+                        default_thr = 26.5 if use_clahe else 16.5
+                        if str(request.GET.get("zero_zone") or "") == str(z.id): baselines[zk] = occ; base_val = occ; delta = 0.0; save_base = True
+                        has_mail = False if mean_bright < min_bright else ((delta >= delta_thr) if delta is not None else (occ >= default_thr))
                         clean_name = (z.name or "").split("]", 1)[-1].strip()
                         rec_name = f"{z.recipient.first_name} {z.recipient.last_name}" if z.recipient else "Brak"
-                        zones_out.append({"name": clean_name, "recipient": rec_name, "occupancy_pct": occ, "baseline_pct": base_val, "delta_pct": delta, "has_mail": has_mail})
+                        zones_out.append({"id": z.id, "name": clean_name, "recipient": rec_name, "occupancy_pct": occ, "baseline_pct": base_val, "delta_pct": delta, "has_mail": has_mail})
                 h_info["zones"] = zones_out
                 racks_analysis[rid] = h_info
     if save_base:

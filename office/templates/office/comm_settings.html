@@ -216,6 +216,43 @@
         <button type="button" class="btn btn-amber" onclick="previewVoice()"> Odsłuchaj tę wersję głosem AI</button>
       </div>
     </form>
+    <div style="margin-top:18px;border-top:1px solid var(--border-col,#cbd5e1);padding-top:14px;">
+      <strong style="display:block;margin-bottom:8px;"> Lista zapisanych wersji komunikatów ({{ templates|length }}):</strong>
+      {% if templates %}
+      <table>
+        <thead>
+          <tr>
+            <th style="width:24%;">Nazwa wersji</th>
+            <th>Treść komunikatu</th>
+            <th style="width:260px;">Akcje</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for t in templates %}
+          <tr>
+            <td><strong>{{ t.name }}</strong>{% if t.is_default %} <span style="background:#dcfce7;color:#166534;padding:2px 7px;border-radius:999px;font-size:11px;">Domyślna</span>{% endif %}</td>
+            <td style="font-size:12.5px;">{{ t.body }}</td>
+            <td style="white-space:nowrap;">
+              <button type="button" class="btn btn-amber" style="padding:5px 10px;font-size:12px;" data-text="{{ t.body|escape }}" onclick="playTemplateText(this.getAttribute('data-text'))"> Odsłuchaj</button>
+              <button type="button" class="btn btn-cyan" style="padding:5px 10px;font-size:12px;" onclick="selectTemplateById('{{ t.id }}')"> Edytuj</button>
+              {% if not t.is_default %}
+              <form method="post" style="display:inline;margin:0;" onsubmit="return confirm('Usunąć tę wersję komunikatu?');">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="delete_template">
+                <input type="hidden" name="template_id" value="{{ t.id }}">
+                <button type="submit" class="btn" style="background:#dc2626;padding:5px 9px;font-size:12px;"></button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p style="font-size:12.5px;opacity:0.8;">Brak zapisanych własnych wersji komunikatów. Wpisz pierwszą powyżej i kliknij Zapisz wersję komunikatu.</p>
+      {% endif %}
+    </div>
+
   </div>
 
 

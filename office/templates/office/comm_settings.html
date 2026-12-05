@@ -242,12 +242,7 @@
                 <option value="all" {% if r.preferred_channel == "all" %}selected{% endif %}>Wszystkie kanały</option>
               </select>
             </td>
-            <td><input type="email" name="email_{{ r.id }}" value="{{ r.email }}"></td>
-            <td><input type="text" name="tg_{{ r.id }}" value="{{ r.telegram_chat_id }}" placeholder="np. 123456789"></td>
-            <td><input type="text" name="wa_{{ r.id }}" value="{{ r.whatsapp_number }}" placeholder="+48..."></td>
-          </tr>
-          {% empty %}
-          <tr><td colspan="5">Brak adresatów w bazie danych.</td><td>
+            <td>
               <select name="tpl_{{ r.id }}">
                 <option value="">-- Domyślna --</option>
                 {% for t in templates %}
@@ -255,7 +250,12 @@
                 {% endfor %}
               </select>
             </td>
+            <td><input type="email" name="email_{{ r.id }}" value="{{ r.email }}"></td>
+            <td><input type="text" name="tg_{{ r.id }}" value="{{ r.telegram_chat_id }}" placeholder="np. 123456789"></td>
+            <td><input type="text" name="wa_{{ r.id }}" value="{{ r.whatsapp_number }}" placeholder="+48..."></td>
           </tr>
+          {% empty %}
+          <tr><td colspan="5">Brak adresatów w bazie danych.</td></tr>
           {% endfor %}
         </tbody>
       </table>

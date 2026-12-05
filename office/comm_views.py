@@ -1,3 +1,4 @@
+from .comm_service import render_dispatch_text
 from .models import VoiceMessageTemplate
 import asyncio
 import json

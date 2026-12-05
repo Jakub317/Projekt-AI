@@ -68,6 +68,37 @@ def comm_settings_view(request):
             messages.success(request, "Zapisano ustawienia Wielokanałowej Komunikacji i Głosu AI.")
             return redirect("office:comm_settings")
 
+        if action == "save_template":
+            tpl_id = request.POST.get("template_id")
+            t_name = (request.POST.get("template_name") or "").strip()
+            t_body = (request.POST.get("template_body") or "").strip()
+            t_def = request.POST.get("template_default") == "on"
+            if t_name and t_body:
+                if t_def:
+                    NotificationTemplate.objects.update(is_default=False)
+                if tpl_id:
+                    tpl_obj = NotificationTemplate.objects.filter(pk=tpl_id).first()
+                    if tpl_obj:
+                        tpl_obj.name = t_name
+                        tpl_obj.body = t_body
+                        if t_def:
+                            tpl_obj.is_default = True
+                        tpl_obj.save()
+                else:
+                    NotificationTemplate.objects.update_or_create(
+                        name=t_name,
+                        defaults={"body": t_body, "is_default": t_def},
+                    )
+                messages.success(request, f"Zapisano wersję komunikatu: {t_name}")
+            return redirect("office:comm_settings")
+
+        if action == "delete_template":
+            tpl_id = request.POST.get("template_id")
+            if tpl_id:
+                NotificationTemplate.objects.filter(pk=tpl_id, is_default=False).delete()
+                messages.success(request, "Usunięto wybraną wersję komunikatu.")
+            return redirect("office:comm_settings")
+
         if action == "save_recipients":
             for rec in Recipient.objects.all():
                 rec.preferred_channel = request.POST.get(f"channel_{rec.id}", rec.preferred_channel)

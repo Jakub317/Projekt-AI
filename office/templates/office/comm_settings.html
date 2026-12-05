@@ -362,7 +362,7 @@ function loadTemplateFields() {
   const opt = sel.options[sel.selectedIndex];
   if (!opt || !opt.value) {
     document.getElementById('tplNameInput').value = '';
-    document.getElementById('ttsSampleText').value = 'Uwaga {odbiorca}. Nowy dokument {tytul} ({sprawa}) został umieszczony w przegródce {przegrodka}. Termin odbioru: {termin}.';
+    document.getElementById('ttsSampleText').value = ''; document.getElementById('ttsSampleText').placeholder = 'Wpisz własną treść komunikatu, np. Dzień dobry {odbiorca}, czeka na Ciebie pismo {tytul} w przegródce {przegrodka}...';
     document.getElementById('tplDefCheck').checked = false;
     return;
   }

@@ -482,3 +482,9 @@ class DispatchMessage(models.Model):
 
     def __str__(self):
         return f"[{self.get_direction_display()} | {self.channel}] {self.dispatch.case_tag}"
+
+
+class NotificationTemplate(models.Model):
+    name = models.CharField(max_length=120, blank=True)
+    subject = models.CharField(max_length=200, blank=True)
+    body = models.TextField(blank=True)

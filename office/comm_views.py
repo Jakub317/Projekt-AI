@@ -1,4 +1,4 @@
-from .models import NotificationTemplate
+from .models import VoiceMessageTemplate
 import asyncio
 import json
 import urllib.request
@@ -76,9 +76,9 @@ def comm_settings_view(request):
             t_def = request.POST.get("template_default") == "on"
             if t_name and t_body:
                 if t_def:
-                    NotificationTemplate.objects.update(is_default=False)
+                    VoiceMessageTemplate.objects.update(is_default=False)
                 if tpl_id:
-                    tpl_obj = NotificationTemplate.objects.filter(pk=tpl_id).first()
+                    tpl_obj = VoiceMessageTemplate.objects.filter(pk=tpl_id).first()
                     if tpl_obj:
                         tpl_obj.name = t_name
                         tpl_obj.body = t_body
@@ -86,7 +86,7 @@ def comm_settings_view(request):
                             tpl_obj.is_default = True
                         tpl_obj.save()
                 else:
-                    NotificationTemplate.objects.update_or_create(
+                    VoiceMessageTemplate.objects.update_or_create(
                         name=t_name,
                         defaults={"body": t_body, "is_default": t_def},
                     )
@@ -96,7 +96,7 @@ def comm_settings_view(request):
         if action == "delete_template":
             tpl_id = request.POST.get("template_id")
             if tpl_id:
-                NotificationTemplate.objects.filter(pk=tpl_id, is_default=False).delete()
+                VoiceMessageTemplate.objects.filter(pk=tpl_id, is_default=False).delete()
                 messages.success(request, "Usunięto wybraną wersję komunikatu.")
             return redirect("office:comm_settings")
 

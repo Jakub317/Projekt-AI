@@ -1,4 +1,4 @@
-﻿from django.core.cache import cache
+from django.core.cache import cache
 import base64
 import time
 import cv2

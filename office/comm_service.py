@@ -1,4 +1,4 @@
-from .models import NotificationTemplate
+from .models import VoiceMessageTemplate
 import email
 from email.header import decode_header
 from email.message import EmailMessage
@@ -68,7 +68,7 @@ def _http_json_request(url: str, payload: dict = None, headers: dict = None, tim
 
 
 def render_dispatch_text(dispatch) -> str:
-    tpl = getattr(dispatch.recipient, "notification_template", None) or NotificationTemplate.ensure_defaults()
+    tpl = getattr(dispatch.recipient, "notification_template", None) or VoiceMessageTemplate.ensure_defaults()
     due_str = dispatch.due_at.strftime("%Y-%m-%d %H:%M") if dispatch.due_at else "jak najszybciej"
     zone_label = dispatch.zone.label if dispatch.zone else "wyznaczonej"
     text = tpl.render_for(

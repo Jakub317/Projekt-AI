@@ -51,7 +51,7 @@ class Recipient(models.Model):
     phone = models.CharField(max_length=40, blank=True)
     telegram_chat_id = models.CharField(max_length=64, blank=True, help_text="ID czatu lub @username w Telegramie")
     whatsapp_number = models.CharField(max_length=40, blank=True, help_text="Numer WhatsApp w formacie międzynarodowym, np. +48500600700")
-    notification_template = models.ForeignKey('NotificationTemplate', on_delete=models.SET_NULL, null=True, blank=True, related_name='recipients')
+    notification_template = models.ForeignKey('VoiceMessageTemplate', on_delete=models.SET_NULL, null=True, blank=True, related_name='recipients')
     preferred_channel = models.CharField(max_length=16, choices=CHANNEL_CHOICES, default="email")
 
     def __str__(self):
@@ -332,7 +332,7 @@ class ExaminationSession(models.Model):
         verbose_name = "Sesja Egzaminacyjna"
         verbose_name_plural = "Sesje Egzaminacyjne"
 
-class NotificationTemplate(models.Model):
+class VoiceMessageTemplate(models.Model):
     """Szablony powiadomie? z obs?ug? wielu j?zyk?w."""
     LANGUAGE_CHOICES = [
         ('pl', 'Polski'),

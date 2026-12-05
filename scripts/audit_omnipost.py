@@ -1,5 +1,5 @@
 import sys; sys.path.insert(0, "/app")
-﻿import os, re, ast, glob, sys
+import os, re, ast, glob, sys
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "portalconfig.settings")
 import django
 django.setup()

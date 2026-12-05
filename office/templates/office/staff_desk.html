@@ -1,0 +1,200 @@
+<link rel="stylesheet" href="/static/office/omnipost_theme.css">
+<script src="/static/office/omnipost_theme.js"></script>
+﻿
+  <!-- FORMULARZ REJESTRACJI DOKUMENTU -->
+  <div class="card">
+    <h2><span> Zarejestruj dokument wkładany na półkę</span><span id="liveStatus" style="font-size:12px;color:#94a3b8;">Łączenie...</span></h2>
+    <div class="grid3">
+      <div>
+        <label>Adresat</label>
+        <select id="recSelect" onchange="autoMatchZone()"></select>
+        <label>Przegródka / Strefa</label>
+        <select id="zoneSelect"></select>
+      </div>
+      <div>
+        <label>Tytuł dokumentu (np. Decyzja nr 45/2026)</label>
+        <input type="text" id="docTitle" placeholder="Wpisz tytuł pisma lub przesyłki...">
+        <label>Szczegółowy opis / sygnatura / uwagi dla adresata</label>
+        <textarea id="docNotes" rows="2" placeholder="Np. Proszę o podpis i zwrot do sekretariatu..."></textarea>
+      </div>
+      <div>
+        <label>Termin odbioru (data i godzina)</label>
+        <input type="datetime-local" id="docDue">
+        <div class="quick-btns">
+          <button type="button" class="btn btn-slate" onclick="setDueOffset(1)">+1h</button>
+          <button type="button" class="btn btn-slate" onclick="setDueOffset(3)">+3h</button>
+          <button type="button" class="btn btn-slate" onclick="setDueTomorrow()">Jutro 10:00</button>
+          <button type="button" class="btn btn-slate" onclick="setDueOffset(72)">Za 3 dni</button>
+          <button type="button" class="btn btn-slate" onclick="document.getElementById('docDue').value=''">Wyczyść</button>
+        </div>
+        <div style="margin-top:12px;">
+          <button type="button" class="btn btn-green" style="width:100%;padding:11px;font-size:14px;" onclick="createDispatch()"> Zarejestruj i wyślij powiadomienie</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TABELA KONTROLI I SYGNALIZACJI -->
+  <div class="card">
+    <h2>
+      <span> Kontrola dokumentów na półce (Sygnalizacja na żywo)</span>
+      <div>
+        <button type="button" class="btn btn-slate" onclick="syncReplies()"> Pobierz odpowiedzi (IMAP / Telegram)</button>
+      </div>
+    </h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Sygnalizacja</th>
+          <th>Sprawa</th>
+          <th>Adresat / Przegródka</th>
+          <th>Dokument &amp; Opis</th>
+          <th>Termin odbioru</th>
+          <th>Korespondencja &amp; Log kamery</th>
+          <th>Akcje</th>
+        </tr>
+      </thead>
+      <tbody id="dispatchBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+let stateData = {recipients: [], zones: [], dispatches: [], tts: {}};
+let knownStates = {};
+let firstLoad = true;
+
+function speakAI(text) {
+  if (!stateData.tts || !stateData.tts.enabled || !('speechSynthesis' in window)) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'pl-PL';
+  u.rate = stateData.tts.rate || 1.0;
+  u.volume = (stateData.tts.volume || 90) / 100.0;
+  window.speechSynthesis.speak(u);
+}
+
+function setDueOffset(hours) {
+  const d = new Date(Date.now() + hours * 3600000);
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  document.getElementById('docDue').value = d.toISOString().slice(0, 16);
+}
+
+function setDueTomorrow() {
+  const d = new Date(Date.now() + 86400000);
+  d.setHours(10, 0, 0, 0);
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  document.getElementById('docDue').value = d.toISOString().slice(0, 16);
+}
+
+function autoMatchZone() {
+  const recId = parseInt(document.getElementById('recSelect').value, 10);
+  const z = stateData.zones.find(x => x.recipient_id === recId);
+  if (z) document.getElementById('zoneSelect').value = z.id;
+}
+
+function lightBadge(status) {
+  if (status === 'confirmed_on_shelf') return '<span class="pill pill-green"> Kamera potwierdziła</span>';
+  if (status === 'picked_up') return '<span class="pill pill-blue"> Odebrane</span>';
+  if (status === 'replied') return '<span class="pill pill-purple"> Odpowiedź adresata</span>';
+  return '<span class="pill pill-yellow"> Wysłano / Czeka na skan</span>';
+}
+
+async function loadState() {
+  try {
+    const res = await fetch('/omnipost-portal/office/api/staff/state/');
+    const data = await res.json();
+    if (!data.ok) return;
+    stateData = data;
+
+    const recSel = document.getElementById('recSelect');
+    const prevRec = recSel.value;
+    recSel.innerHTML = data.recipients.map(r => `<option value="${r.id}">${r.name} (${r.preferred_channel})</option>`).join('');
+    if (prevRec) recSel.value = prevRec;
+
+    const zoneSel = document.getElementById('zoneSelect');
+    const prevZone = zoneSel.value;
+    zoneSel.innerHTML = '<option value=""> Automatycznie / Brak </option>' + data.zones.map(z => `<option value="${z.id}">${z.label}</option>`).join('');
+    if (prevZone) zoneSel.value = prevZone; else autoMatchZone();
+
+    let y = 0, g = 0, b = 0, p = 0;
+    const tbody = document.getElementById('dispatchBody');
+    tbody.innerHTML = data.dispatches.map(d => {
+      if (d.status === 'confirmed_on_shelf') g++;
+      else if (d.status === 'picked_up') b++;
+      else if (d.status === 'replied') p++;
+      else y++;
+
+      if (!firstLoad && knownStates[d.id] && knownStates[d.id] !== d.status) {
+        if (d.status === 'confirmed_on_shelf') speakAI(`Zielone światło. Kamera potwierdziła dokument ${d.title} dla ${d.recipient_name}.`);
+        if (d.status === 'picked_up') speakAI(`Niebieskie światło. Dokument ${d.title} został odebrany.`);
+        if (d.status === 'replied') speakAI(`Nowa odpowiedź od ${d.recipient_name} w sprawie ${d.title}.`);
+      }
+      knownStates[d.id] = d.status;
+
+      const msgsHtml = d.messages.map(m => `<div class="msg-line ${m.direction === 'inbound' ? 'msg-in' : ''}"><strong>[${m.channel.toUpperCase()}] ${m.sender_label}</strong> (${m.created_at}): ${m.body}</div>`).join('');
+      return `<tr>
+        <td>${lightBadge(d.status)}</td>
+        <td><strong>${d.case_tag}</strong></td>
+        <td><strong>${d.recipient_name}</strong><br><small style="color:#94a3b8;">${d.zone_label || ''}</small></td>
+        <td><strong>${d.title}</strong>${d.notes ? `<br><small style="color:#cbd5e1;">${d.notes}</small>` : ''}</td>
+        <td>${d.due_at || ''}</td>
+        <td>${msgsHtml || '<small style="color:#64748b;">Brak wpisów</small>'}</td>
+        <td style="white-space:nowrap;">
+          <button class="btn btn-cyan" onclick="docAction(${d.id}, 'mark_picked_up')"> Odebrany</button>
+          <button class="btn btn-amber" onclick="docAction(${d.id}, 'notify')"> Ponów</button>
+        </td>
+      </tr>`;
+    }).join('') || '<tr><td colspan="7">Brak zarejestrowanych dokumentów. Dodaj pierwszy dokument powyżej.</td></tr>';
+
+    document.getElementById('cntYellow').textContent = y;
+    document.getElementById('cntGreen').textContent = g;
+    document.getElementById('cntPurple').textContent = p;
+    document.getElementById('cntBlue').textContent = b;
+    document.getElementById('liveStatus').textContent = 'Aktywne  ' + new Date().toLocaleTimeString();
+    firstLoad = false;
+  } catch (e) {
+    document.getElementById('liveStatus').textContent = 'Błąd połączenia z serwerem';
+  }
+}
+
+async function createDispatch() {
+  const title = document.getElementById('docTitle').value.trim();
+  if (!title) { alert('Wpisz tytuł dokumentu.'); return; }
+  const payload = {
+    recipient_id: document.getElementById('recSelect').value,
+    zone_id: document.getElementById('zoneSelect').value || null,
+    title: title,
+    notes: document.getElementById('docNotes').value.trim(),
+    due_at: document.getElementById('docDue').value,
+    notify_now: true
+  };
+  const res = await fetch('/omnipost-portal/office/api/staff/dispatch/', {
+    method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)
+  });
+  const data = await res.json();
+  if (data.ok) {
+    document.getElementById('docTitle').value = '';
+    document.getElementById('docNotes').value = '';
+    speakAI(`Zarejestrowano dokument ${title}. Oczekiwanie na potwierdzenie kamery.`);
+    loadState();
+  }
+}
+
+async function docAction(id, action) {
+  await fetch(`/omnipost-portal/office/api/staff/dispatch/${id}/action/`, {
+    method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({action})
+  });
+  loadState();
+}
+
+async function syncReplies() {
+  await fetch('/omnipost-portal/office/api/staff/sync/', {method: 'POST'});
+  loadState();
+}
+
+loadState();
+setInterval(loadState, 8000);
+</script>
+</body>
+</html>

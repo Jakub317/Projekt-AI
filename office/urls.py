@@ -1,6 +1,6 @@
 from django.views.generic import RedirectView
 from django.urls import path
-from . import views, api
+from . import views, api, comm_views
 
 app_name = "office"
 
@@ -37,4 +37,16 @@ urlpatterns = [
     path('live-frame.jpg', views.live_frame_jpg, name='live_frame_jpg'),
     path("api/exam/trigger/", api.api_trigger_examination, name="api_trigger_exam"),
     path("api/zones/save-polygon/", api.api_save_zone, name="api_save_zone"),
+    path("comm-settings/", comm_views.comm_settings_view, name="comm_settings"),
+    path("staff-desk/", comm_views.staff_desk_view, name="staff_desk"),
+    path("tech-check/", comm_views.tech_check_view, name="tech_check"),
+    path("api/tech-check/", comm_views.api_tech_check, name="api_tech_check"),
+    path("api/comm/test/", comm_views.api_comm_test, name="api_comm_test"),
+    path("api/comm/tts-preview/", comm_views.api_tts_preview, name="api_tts_preview"),
+    path("api/comm/webhook/telegram/", comm_views.api_telegram_webhook, name="api_telegram_webhook"),
+    path("api/comm/webhook/whatsapp/", comm_views.api_whatsapp_webhook, name="api_whatsapp_webhook"),
+    path("api/staff/state/", comm_views.api_staff_state, name="api_staff_state"),
+    path("api/staff/dispatch/", comm_views.api_staff_create_dispatch, name="api_staff_create_dispatch"),
+    path("api/staff/dispatch/<int:dispatch_id>/action/", comm_views.api_staff_dispatch_action, name="api_staff_dispatch_action"),
+    path("api/staff/sync/", comm_views.api_staff_sync, name="api_staff_sync"),
 ]

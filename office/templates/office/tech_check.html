@@ -1,0 +1,102 @@
+﻿<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OmniPost AI  Furtka Technika &amp; Check-in Systemu</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", Roboto, system-ui, sans-serif; }
+  header { padding: 12px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  header h1 { margin: 0; font-size: 19px; }
+  .nav-links a { text-decoration: none; font-size: 13px; padding: 6px 12px; border-radius: 8px; }
+  .container { max-width: 1550px; margin: 0 auto; padding: 18px 22px; }
+  .kpi-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
+  @media (max-width: 900px) { .kpi-bar { grid-template-columns: 1fr 1fr; } }
+  .kpi { border-radius: 12px; padding: 14px 16px; }
+  .card { border-radius: 14px; padding: 18px; margin-bottom: 18px; }
+  .card h2 { margin: 0 0 12px 0; font-size: 15.5px; border-bottom: 1px solid #1e293b; padding-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+  .btn { border: none; border-radius: 8px; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer; color: #fff; background: #0284c7; text-decoration: none; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 9px 10px; text-align: left; }
+  .st-ok { color: #22c55e; font-weight: 700; }
+  .st-warn { color: #facc15; font-weight: 700; }
+  .st-err { color: #ef4444; font-weight: 700; }
+</style>
+<link rel="stylesheet" href="/static/office/omnipost_theme.css">
+<script src="/static/office/omnipost_theme.js"></script>
+</head>
+<body>
+<header>
+  <h1>OmniPost &amp; SmartShelf AI</h1>
+  <div class="nav-links">
+    <a href="/omnipost-portal/office/cockpit/">Pulpit Operatora</a>
+    <a href="/omnipost-portal/office/staff-desk/">Stanowisko Urzędnika</a>
+    <a href="/omnipost-portal/office/operations/">Operacje</a>
+    <a href="/omnipost-portal/office/comm-settings/">Komunikacja &amp; Głos AI</a>
+    <a href="/omnipost-portal/office/documents/">Dokumenty</a>
+    <a href="/omnipost-portal/office/greek/">Porządek Grecki</a>
+    <a href="/omnipost-portal/office/console/">Konsola</a>
+    <a href="/omnipost-portal/office/tech-check/" class="active"> Check-in</a>
+    <a href="/omnipost-portal/office/mobile-cam/" target="_blank">Kamera</a>
+    <a href="/omnipost-portal/office/download/staff-client/" style="background:#16a34a !important;color:#fff !important;"> Pobierz .exe</a>
+  </div>
+</header>
+
+<div class="container">
+  <div class="kpi-bar">
+    <div class="card kpi"><small> Testy zaliczone (OK)</small><div style="font-size:24px;font-weight:700;color:#22c55e;">{{ diag.summary.ok }}</div></div>
+    <div class="card kpi"><small> Ostrzeżenia / Nieaktywne</small><div style="font-size:24px;font-weight:700;color:#facc15;">{{ diag.summary.warn }}</div></div>
+    <div class="card kpi"><small> Błędy krytyczne (404/500)</small><div style="font-size:24px;font-weight:700;color:#ef4444;">{{ diag.summary.err }}</div></div>
+    <div class="card kpi"><small> Czas skanu / ALLOWED_HOSTS</small><div style="font-size:15px;font-weight:700;margin-top:6px;">{{ diag.summary.elapsed_ms }} ms  {{ diag.summary.allowed_hosts }}</div></div>
+  </div>
+
+  <div class="card">
+    <h2>
+      <span> Audyt podsystemów, linków HTTP i kamery</span>
+      <div>
+        <a href="/omnipost-portal/office/tech-check/" class="btn"> Uruchom Check-in ponownie</a>
+        <a href="/omnipost-portal/office/api/tech-check/" target="_blank" class="btn" style="background:#334155;margin-left:6px;">{ } Raport JSON</a>
+      </div>
+    </h2>
+    <table>
+      <thead><tr><th>Obszar</th><th>Test / Ścieżka</th><th>Status</th><th>Szczegóły diagnostyczne</th></tr></thead>
+      <tbody>
+        {% for c in diag.checks %}
+        <tr>
+          <td><strong>{{ c.category }}</strong></td>
+          <td><code>{{ c.name }}</code></td>
+          <td>
+            {% if c.status == "ok" %}<span class="st-ok"> OK</span>
+            {% elif c.status == "warn" %}<span class="st-warn"> UWAGA</span>
+            {% else %}<span class="st-err"> BŁĄD</span>{% endif %}
+          </td>
+          <td>{{ c.detail }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2><span> Ostatnie zdarzenia i logi komunikacji (ostatnie 15 wpisów)</span></h2>
+    <table>
+      <thead><tr><th>Czas</th><th>Kanał</th><th>Kierunek</th><th>Nadawca</th><th>Treść</th></tr></thead>
+      <tbody>
+        {% for log in diag.recent_logs %}
+        <tr>
+          <td>{{ log.time }}</td>
+          <td><strong>{{ log.channel }}</strong></td>
+          <td>{{ log.direction }}</td>
+          <td>{{ log.sender }}</td>
+          <td>{{ log.body }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5">Brak wpisów w dzienniku komunikacji.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+</body>
+</html>

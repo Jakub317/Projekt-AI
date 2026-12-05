@@ -392,6 +392,22 @@ def api_cockpit_tick(request, shelf_id):
                         clean_name = (z.name or "").split("]", 1)[-1].strip()
                         rec_name = f"{z.recipient.first_name} {z.recipient.last_name}" if z.recipient else "Brak"
                         zones_out.append({"id": z.id, "name": clean_name, "recipient": rec_name, "occupancy_pct": occ, "baseline_pct": base_val, "delta_pct": delta, "has_mail": has_mail})
+                        try:
+                            from .models import DocumentDispatch, DispatchMessage
+                            if has_mail:
+                                pending_docs = DocumentDispatch.objects.filter(zone=z, status__in=["registered", "notified"])
+                                for doc in pending_docs:
+                                    doc.status = "confirmed_on_shelf"
+                                    doc.save(update_fields=["status", "updated_at"])
+                                    DispatchMessage.objects.create(dispatch=doc, direction="inbound", channel="system", sender_label="Kamera AI", body=" Kamera potwierdziła dokument w przegródce.", is_read=False)
+                            elif mean_bright >= min_bright:
+                                confirmed_docs = DocumentDispatch.objects.filter(zone=z, status="confirmed_on_shelf")
+                                for doc in confirmed_docs:
+                                    doc.status = "picked_up"
+                                    doc.save(update_fields=["status", "updated_at"])
+                                    DispatchMessage.objects.create(dispatch=doc, direction="inbound", channel="system", sender_label="Kamera AI", body=" Kamera wykryła odbiór dokumentu z przegródki.", is_read=False)
+                        except Exception:
+                            pass
                 h_info["zones"] = zones_out
                 racks_analysis[rid] = h_info
     if save_base:

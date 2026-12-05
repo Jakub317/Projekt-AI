@@ -1,0 +1,130 @@
+﻿:root, [data-theme="dark"] {
+  --bg-app: #0b1120;
+  --bg-header: #111827;
+  --bg-card: #111827;
+  --bg-sub: #0f172a;
+  --bg-nav: #1e293b;
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+  --border-col: #263349;
+  --accent: #38bdf8;
+  --accent-btn: #0284c7;
+  --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+[data-theme="light"] {
+  --bg-app: #f1f5f9;
+  --bg-header: #ffffff;
+  --bg-card: #ffffff;
+  --bg-sub: #f8fafc;
+  --bg-nav: #e2e8f0;
+  --text-main: #0f172a;
+  --text-muted: #475569;
+  --border-col: #cbd5e1;
+  --accent: #0369a1;
+  --accent-btn: #0284c7;
+  --shadow-card: 0 4px 16px rgba(15, 23, 42, 0.08);
+}
+
+[data-theme="hawaii"] {
+  --bg-app: #fef7ed;
+  --bg-header: #0f4c5c;
+  --bg-card: #ffffff;
+  --bg-sub: #f0fdfa;
+  --bg-nav: #16697a;
+  --text-main: #132a33;
+  --text-muted: #3d5a66;
+  --border-col: #99d5c9;
+  --accent: #0e7490;
+  --accent-btn: #e11d48;
+  --shadow-card: 0 6px 20px rgba(14, 116, 144, 0.12);
+}
+[data-theme="hawaii"] header h1 { color: #fde68a !important; }
+[data-theme="hawaii"] header .nav-links a { color: #ffffff !important; }
+
+[data-theme="africa"] {
+  --bg-app: #f7efe2;
+  --bg-header: #3b2314;
+  --bg-card: #fffaf2;
+  --bg-sub: #f5e6d3;
+  --bg-nav: #5c3822;
+  --text-main: #29180c;
+  --text-muted: #5e412c;
+  --border-col: #d6b896;
+  --accent: #b45309;
+  --accent-btn: #c2410c;
+  --shadow-card: 0 6px 20px rgba(59, 35, 20, 0.12);
+}
+[data-theme="africa"] header h1 { color: #fbbf24 !important; }
+[data-theme="africa"] header .nav-links a { color: #fef3c7 !important; }
+
+[data-theme="hc"] {
+  --bg-app: #000000;
+  --bg-header: #000000;
+  --bg-card: #0a0a0a;
+  --bg-sub: #141414;
+  --bg-nav: #1f1f1f;
+  --text-main: #ffffff;
+  --text-muted: #fde047;
+  --border-col: #ffffff;
+  --accent: #fde047;
+  --accent-btn: #fde047;
+  --shadow-card: none;
+}
+[data-theme="hc"] .btn { color: #000000 !important; background: #fde047 !important; border: 2px solid #ffffff !important; }
+
+body {
+  background: var(--bg-app) !important;
+  color: var(--text-main) !important;
+  transition: background 0.2s ease, color 0.2s ease;
+  line-height: 1.5;
+}
+header {
+  background: var(--bg-header) !important;
+  border-bottom: 2px solid var(--border-col) !important;
+  box-shadow: var(--shadow-card);
+}
+header h1 { color: var(--accent) !important; display: flex; align-items: center; gap: 10px; }
+.nav-links { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.nav-links a {
+  background: var(--bg-nav) !important;
+  color: var(--text-main) !important;
+  border: 1px solid var(--border-col) !important;
+  margin-left: 0 !important;
+  transition: transform 0.12s ease, filter 0.15s ease;
+}
+.nav-links a:hover { filter: brightness(1.1); transform: translateY(-1px); }
+.nav-links a.active { background: var(--accent-btn) !important; color: #ffffff !important; }
+.card, .light-card, .rack-card, .zone-item, .qr-box {
+  background: var(--bg-card) !important;
+  border: 1px solid var(--border-col) !important;
+  box-shadow: var(--shadow-card);
+}
+.card h2, .rack-head { color: var(--accent) !important; border-bottom-color: var(--border-col) !important; }
+label, th, small { color: var(--text-muted) !important; }
+th { background: var(--bg-sub) !important; }
+td { border-bottom-color: var(--border-col) !important; color: var(--text-main) !important; }
+input, select, textarea {
+  background: var(--bg-sub) !important;
+  color: var(--text-main) !important;
+  border: 1.5px solid var(--border-col) !important;
+}
+*:focus-visible { outline: 3px solid #f59e0b !important; outline-offset: 2px; }
+.theme-bar { display: inline-flex; align-items: center; gap: 6px; background: var(--bg-sub); padding: 4px 8px; border-radius: 10px; border: 1px solid var(--border-col); }
+.theme-bar select { width: auto !important; padding: 4px 8px !important; font-size: 12.5px !important; border-radius: 6px !important; }
+.font-btn { background: var(--bg-nav); color: var(--text-main); border: 1px solid var(--border-col); border-radius: 6px; padding: 3px 8px; font-weight: 700; cursor: pointer; font-size: 12px; }
+
+#omniHelpModal {
+  display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.72);
+  z-index: 9999; align-items: center; justify-content: center; padding: 16px;
+}
+#omniHelpBox {
+  background: var(--bg-card); color: var(--text-main); border: 2px solid var(--accent);
+  border-radius: 16px; max-width: 720px; width: 100%; padding: 22px;
+  box-shadow: 0 20px 50px rgba(0,0,0,0.6); max-height: 88vh; overflow-y: auto;
+}
+.help-step {
+  background: var(--bg-sub); border-left: 4px solid var(--accent);
+  padding: 10px 14px; border-radius: 8px; margin-bottom: 10px;
+}
+

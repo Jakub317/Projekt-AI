@@ -16,3 +16,11 @@ usb_bridge.py
 
 caddy_conf/
 *.bak*
+
+_local_demo_studio/
+staff_client/.venv_build/
+staff_client/build/
+staff_client/dist/
+staff_client/*.spec
+staff_client/omnipost_client.json
+**/__pycache__/

@@ -37,16 +37,21 @@ class CameraQueueItem(models.Model):
 
 class Recipient(models.Model):
     CHANNEL_CHOICES = [
+        ("email", "E-mail"),
+        ("telegram", "Telegram"),
+        ("whatsapp", "WhatsApp"),
+        ("all", "Wszystkie skonfigurowane kanały"),
         ("sms", "SMS tekstowy"),
         ("mms", "MMS (wycinek strefy)"),
-        ("email", "E-mail"),
         ("voice_call", "Połączenie głosowe AI"),
     ]
     first_name = models.CharField(max_length=80)
     last_name = models.CharField(max_length=80)
     email = models.EmailField(blank=True)
     phone = models.CharField(max_length=40, blank=True)
-    preferred_channel = models.CharField(max_length=16, choices=CHANNEL_CHOICES, default="mms")
+    telegram_chat_id = models.CharField(max_length=64, blank=True, help_text="ID czatu lub @username w Telegramie")
+    whatsapp_number = models.CharField(max_length=40, blank=True, help_text="Numer WhatsApp w formacie międzynarodowym, np. +48500600700")
+    preferred_channel = models.CharField(max_length=16, choices=CHANNEL_CHOICES, default="email")
 
     def __str__(self):
         return f"{self.first_name} {self.last_name}"
@@ -346,3 +351,133 @@ class NotificationTemplate(models.Model):
     def __str__(self):
         return f"{self.name} [{self.get_language_display()}]"
 
+
+
+# --- Moduł Wielokanałowej Komunikacji, Głosu AI i Rejestru Dokumentów ---
+
+class CommunicationSettings(models.Model):
+    """Singleton z konfiguracją SMTP/IMAP, Telegram, WhatsApp oraz Głosu AI (TTS)."""
+    TTS_ENGINE_CHOICES = [
+        ("offline", "Lokalny syntezator Windows / Offline (pyttsx3)"),
+        ("edge_tts", "Microsoft Edge Neural TTS (wysoka jakość PL)"),
+        ("openai", "OpenAI TTS (tts-1 / alloy, nova, onyx)"),
+    ]
+
+    # SMTP (wysyłka)
+    smtp_enabled = models.BooleanField(default=False)
+    smtp_host = models.CharField(max_length=150, blank=True)
+    smtp_port = models.IntegerField(default=587)
+    smtp_use_tls = models.BooleanField(default=True)
+    smtp_use_ssl = models.BooleanField(default=False)
+    smtp_username = models.CharField(max_length=150, blank=True)
+    smtp_password = models.CharField(max_length=255, blank=True)
+    smtp_from_email = models.EmailField(blank=True)
+
+    # IMAP (odbiór odpowiedzi zwrotnych)
+    imap_enabled = models.BooleanField(default=False)
+    imap_host = models.CharField(max_length=150, blank=True)
+    imap_port = models.IntegerField(default=993)
+    imap_use_ssl = models.BooleanField(default=True)
+    imap_username = models.CharField(max_length=150, blank=True)
+    imap_password = models.CharField(max_length=255, blank=True)
+    imap_folder = models.CharField(max_length=80, default="INBOX")
+
+    # Telegram Bot API
+    telegram_enabled = models.BooleanField(default=False)
+    telegram_bot_token = models.CharField(max_length=200, blank=True)
+    telegram_last_update_id = models.BigIntegerField(default=0)
+
+    # WhatsApp API (Cloud API / bramka REST)
+    whatsapp_enabled = models.BooleanField(default=False)
+    whatsapp_api_url = models.URLField(blank=True, help_text="Np. https://facebook.com<PHONE_ID>/messages")
+    whatsapp_api_token = models.CharField(max_length=300, blank=True)
+    whatsapp_verify_token = models.CharField(max_length=120, blank=True)
+
+    # Konfiguracja Głosu AI (TTS)
+    tts_enabled = models.BooleanField(default=True)
+    tts_engine = models.CharField(max_length=20, choices=TTS_ENGINE_CHOICES, default="edge_tts")
+    tts_voice = models.CharField(max_length=80, default="pl-PL-ZofiaNeural")
+    tts_rate = models.FloatField(default=1.0, help_text="Szybkość mowy: 0.5 - 2.0")
+    tts_volume = models.IntegerField(default=90, help_text="Głośność: 0 - 100")
+    tts_openai_api_key = models.CharField(max_length=255, blank=True)
+
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Ustawienia Komunikacji i Głosu AI"
+        verbose_name_plural = "Ustawienia Komunikacji i Głosu AI"
+
+    def __str__(self):
+        return "Globalna konfiguracja komunikacji i Głosu AI"
+
+    @classmethod
+    def get_solo(cls):
+        obj, _ = cls.objects.get_or_create(pk=1)
+        return obj
+
+
+class DocumentDispatch(models.Model):
+    """Rejestr dokumentów / przesyłek wkładanych przez pracowników na półkę."""
+    STATUS_CHOICES = [
+        ("registered", "Zarejestrowany przez pracownika"),
+        ("confirmed_on_shelf", "Potwierdzony na półce (AI / kamera)"),
+        ("notified", "Powiadomiono adresata"),
+        ("replied", "Adresat odpowiedział"),
+        ("picked_up", "Odebrany"),
+    ]
+
+    recipient = models.ForeignKey(Recipient, on_delete=models.CASCADE, related_name="dispatches")
+    zone = models.ForeignKey(RecipientZone, on_delete=models.SET_NULL, null=True, blank=True, related_name="dispatches")
+    title = models.CharField(max_length=200, help_text="Tytuł / opis dokumentu lub przesyłki")
+    notes = models.TextField(blank=True)
+    due_at = models.DateTimeField(null=True, blank=True, help_text="Termin odbioru")
+    status = models.CharField(max_length=25, choices=STATUS_CHOICES, default="registered")
+    registered_by = models.ForeignKey(
+        "auth.User", on_delete=models.SET_NULL, null=True, blank=True, related_name="registered_dispatches"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "Dyspozycja dokumentu"
+        verbose_name_plural = "Dyspozycje dokumentów"
+
+    @property
+    def case_tag(self):
+        return f"[OMNIPOST #{self.id}]"
+
+    def __str__(self):
+        return f"{self.case_tag} {self.title} -> {self.recipient}"
+
+
+class DispatchMessage(models.Model):
+    """Historia wiadomości wychodzących i odpowiedzi przychodzących dla danego dokumentu."""
+    DIRECTION_CHOICES = [
+        ("outbound", "Wychodząca do adresata"),
+        ("inbound", "Przychodząca od adresata"),
+    ]
+    CHANNEL_CHOICES = [
+        ("email", "E-mail"),
+        ("telegram", "Telegram"),
+        ("whatsapp", "WhatsApp"),
+        ("system", "System"),
+    ]
+
+    dispatch = models.ForeignKey(DocumentDispatch, on_delete=models.CASCADE, related_name="messages")
+    direction = models.CharField(max_length=12, choices=DIRECTION_CHOICES)
+    channel = models.CharField(max_length=16, choices=CHANNEL_CHOICES, default="system")
+    sender_label = models.CharField(max_length=150, blank=True)
+    subject = models.CharField(max_length=250, blank=True)
+    body = models.TextField()
+    external_id = models.CharField(max_length=200, blank=True, db_index=True)
+    is_read = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at"]
+        verbose_name = "Wiadomość sprawy"
+        verbose_name_plural = "Wiadomości spraw"
+
+    def __str__(self):
+        return f"[{self.get_direction_display()} | {self.channel}] {self.dispatch.case_tag}"

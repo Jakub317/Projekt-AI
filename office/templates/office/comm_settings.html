@@ -1,0 +1,317 @@
+﻿<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OmniPost AI  Wielokanałowa Komunikacja i Głos AI</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0b1120; color: #f1f5f9; font-family: "Segoe UI", Roboto, system-ui, sans-serif; }
+  header { background: #111827; border-bottom: 1px solid #1e293b; padding: 12px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  header h1 { margin: 0; font-size: 19px; color: #38bdf8; }
+  .nav-links a { color: #cbd5e1; text-decoration: none; margin-left: 8px; font-size: 13px; padding: 6px 12px; border-radius: 8px; background: #1e293b; }
+  .nav-links a.active { background: #0284c7; color: #fff; font-weight: 600; }
+  .container { max-width: 1550px; margin: 0 auto; padding: 18px 22px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 1050px) { .grid2 { grid-template-columns: 1fr; } }
+  .card { background: #111827; border: 1px solid #1e293b; border-radius: 14px; padding: 18px; margin-bottom: 18px; }
+  .card h2 { margin: 0 0 12px 0; font-size: 15.5px; color: #38bdf8; border-bottom: 1px solid #1e293b; padding-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+  label { display: block; font-size: 12px; color: #94a3b8; margin: 8px 0 4px; }
+  input[type="text"], input[type="email"], input[type="password"], input[type="number"], input[type="url"], select, textarea {
+    width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #f8fafc; font-size: 13.5px;
+  }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .chk { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #e2e8f0; margin: 8px 0; cursor: pointer; }
+  .btn { border: none; border-radius: 8px; padding: 9px 14px; font-size: 13px; font-weight: 600; cursor: pointer; color: #fff; background: #2563eb; }
+  .btn-green { background: #16a34a; } .btn-amber { background: #d97706; } .btn-slate { background: #334155; } .btn-cyan { background: #0284c7; }
+  .test-bar { display: flex; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px dashed #334155; align-items: center; }
+  .alert { padding: 10px 14px; border-radius: 10px; margin-bottom: 14px; font-size: 13.5px; background: #064e3b; border: 1px solid #10b981; color: #a7f3d0; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid #1e293b; text-align: left; }
+  th { color: #94a3b8; font-weight: 600; background: #0f172a; }
+  .badge { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 11.5px; font-weight: 600; background: #1e293b; color: #38bdf8; }
+  .badge-replied { background: #065f46; color: #6ee7b7; }
+  .msg-bubble { background: #0f172a; border-left: 3px solid #38bdf8; padding: 7px 10px; border-radius: 6px; margin-top: 5px; font-size: 12.5px; }
+  .msg-inbound { border-left-color: #10b981; background: #062c22; }
+</style>
+
+<link rel="stylesheet" href="/static/office/omnipost_theme.css">
+<script src="/static/office/omnipost_theme.js"></script>
+</head>
+<body>
+<header>
+  <h1>OmniPost &amp; SmartShelf AI</h1>
+  <div class="nav-links">
+    <a href="/omnipost-portal/office/cockpit/">Pulpit Operatora</a>
+    <a href="/omnipost-portal/office/staff-desk/">Stanowisko Urzędnika</a>
+    <a href="/omnipost-portal/office/operations/">Operacje</a>
+    <a href="/omnipost-portal/office/comm-settings/">Komunikacja &amp; Głos AI</a>
+    <a href="/omnipost-portal/office/documents/">Dokumenty</a>
+    <a href="/omnipost-portal/office/greek/">Porządek Grecki</a>
+    <a href="/omnipost-portal/office/console/">Konsola</a>
+    <a href="/omnipost-portal/office/tech-check/"> Check-in</a>
+    <a href="/omnipost-portal/office/mobile-cam/" target="_blank">Kamera</a>
+    <a href="/omnipost-portal/office/download/staff-client/" style="background:#16a34a !important;color:#fff !important;"> Pobierz .exe</a>
+  </div>
+</header>
+
+<div class="container">
+  {% if messages %}
+    {% for message in messages %}
+      <div class="alert">{{ message }}</div>
+    {% endfor %}
+  {% endif %}
+  <div id="ajaxToast" class="alert" style="display:none;"></div>
+
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="save_settings">
+
+    <div class="grid2">
+      <!-- KARTA 1: E-MAIL SMTP + IMAP -->
+      <div class="card">
+        <h2><span> Poczta E-mail (SMTP wysyłka + IMAP odbiór)</span></h2>
+        <label class="chk"><input type="checkbox" name="smtp_enabled" {% if cfg.smtp_enabled %}checked{% endif %}> Włącz wysyłkę powiadomień SMTP</label>
+        <div class="row2">
+          <div><label>Serwer SMTP (Host)</label><input type="text" name="smtp_host" value="{{ cfg.smtp_host }}" placeholder="https://gmail.com"></div>
+          <div><label>Port SMTP</label><input type="number" name="smtp_port" value="{{ cfg.smtp_port }}"></div>
+        </div>
+        <div class="row2">
+          <div><label>Użytkownik SMTP</label><input type="text" name="smtp_username" value="{{ cfg.smtp_username }}"></div>
+          <div><label>Hasło SMTP (zostaw puste, by zachować)</label><input type="password" name="smtp_password" placeholder=""></div>
+        </div>
+        <div class="row2">
+          <div><label>Adres nadawcy (From)</label><input type="email" name="smtp_from_email" value="{{ cfg.smtp_from_email }}" placeholder="biuro@firma.pl"></div>
+          <div style="padding-top:22px;">
+            <label class="chk" style="display:inline-flex;margin-right:12px;"><input type="checkbox" name="smtp_use_tls" {% if cfg.smtp_use_tls %}checked{% endif %}> STARTTLS</label>
+            <label class="chk" style="display:inline-flex;"><input type="checkbox" name="smtp_use_ssl" {% if cfg.smtp_use_ssl %}checked{% endif %}> SSL</label>
+          </div>
+        </div>
+
+        <hr style="border-color:#1e293b;margin:14px 0;">
+        <label class="chk"><input type="checkbox" name="imap_enabled" {% if cfg.imap_enabled %}checked{% endif %}> Włącz odbiór odpowiedzi zwrotnych (IMAP)</label>
+        <div class="row3">
+          <div><label>Serwer IMAP</label><input type="text" name="imap_host" value="{{ cfg.imap_host }}" placeholder="https://gmail.com"></div>
+          <div><label>Port IMAP</label><input type="number" name="imap_port" value="{{ cfg.imap_port }}"></div>
+          <div><label>Folder</label><input type="text" name="imap_folder" value="{{ cfg.imap_folder }}"></div>
+        </div>
+        <div class="row2">
+          <div><label>Użytkownik IMAP</label><input type="text" name="imap_username" value="{{ cfg.imap_username }}"></div>
+          <div><label>Hasło IMAP (zostaw puste, by zachować)</label><input type="password" name="imap_password" placeholder=""></div>
+        </div>
+        <label class="chk"><input type="checkbox" name="imap_use_ssl" {% if cfg.imap_use_ssl %}checked{% endif %}> IMAP SSL (port 993)</label>
+
+        <div class="test-bar">
+          <input type="email" id="testEmailTarget" placeholder="Adres e-mail do testu...">
+          <button type="button" class="btn btn-cyan" onclick="sendTest('email', 'testEmailTarget')">Wyślij test</button>
+        </div>
+      </div>
+
+      <!-- KARTA 2: TELEGRAM + WHATSAPP -->
+      <div class="card">
+        <h2><span> Komunikatory: Telegram &amp; WhatsApp</span></h2>
+        <label class="chk"><input type="checkbox" name="telegram_enabled" {% if cfg.telegram_enabled %}checked{% endif %}> Włącz Telegram Bot API</label>
+        <label>Telegram Bot Token (od @BotFather)</label>
+        <input type="text" name="telegram_bot_token" value="{{ cfg.telegram_bot_token }}" placeholder="123456789:AAH...">
+        <div class="test-bar">
+          <input type="text" id="testTgTarget" placeholder="Chat ID (np. 987654321)...">
+          <button type="button" class="btn btn-cyan" onclick="sendTest('telegram', 'testTgTarget')">Wyślij test</button>
+        </div>
+
+        <hr style="border-color:#1e293b;margin:16px 0;">
+        <label class="chk"><input type="checkbox" name="whatsapp_enabled" {% if cfg.whatsapp_enabled %}checked{% endif %}> Włącz WhatsApp Business Cloud API</label>
+        <label>WhatsApp API Endpoint URL</label>
+        <input type="url" name="whatsapp_api_url" value="{{ cfg.whatsapp_api_url }}" placeholder="https://facebook.com">
+        <div class="row2">
+          <div><label>Access Token (zostaw puste, by zachować)</label><input type="password" name="whatsapp_api_token" placeholder="EAAB..."></div>
+          <div><label>Webhook Verify Token</label><input type="text" name="whatsapp_verify_token" value="{{ cfg.whatsapp_verify_token }}" placeholder="omnipost_verify"></div>
+        </div>
+        <div class="test-bar">
+          <input type="text" id="testWaTarget" placeholder="Numer WhatsApp (np. +48500600700)...">
+          <button type="button" class="btn btn-cyan" onclick="sendTest('whatsapp', 'testWaTarget')">Wyślij test</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- KARTA 3: KONFIGURATOR GŁOSU AI (TTS) -->
+    <div class="card">
+      <h2><span> Konfigurator Głosu AI (TTS)  dla Biura i Aplikacji Pracowników</span></h2>
+      <label class="chk"><input type="checkbox" name="tts_enabled" id="ttsEnabled" {% if cfg.tts_enabled %}checked{% endif %}> Włącz automatyczne czytanie zdarzeń i powiadomień przez Głos AI</label>
+      <div class="row3">
+        <div>
+          <label>Silnik syntezy mowy</label>
+          <select name="tts_engine" id="ttsEngine">
+            <option value="edge_tts" {% if cfg.tts_engine == "edge_tts" %}selected{% endif %}>Microsoft Edge Neural TTS (PL)</option>
+            <option value="offline" {% if cfg.tts_engine == "offline" %}selected{% endif %}>Lokalny syntezator Windows / Offline</option>
+            <option value="openai" {% if cfg.tts_engine == "openai" %}selected{% endif %}>OpenAI TTS (tts-1)</option>
+          </select>
+        </div>
+        <div>
+          <label>Wybór lektora / głosu</label>
+          <select name="tts_voice" id="ttsVoice">
+            <option value="pl-PL-ZofiaNeural" {% if cfg.tts_voice == "pl-PL-ZofiaNeural" %}selected{% endif %}>Zofia (Polski  kobiecy, naturalny)</option>
+            <option value="pl-PL-MarekNeural" {% if cfg.tts_voice == "pl-PL-MarekNeural" %}selected{% endif %}>Marek (Polski  męski, wyraźny)</option>
+            <option value="nova" {% if cfg.tts_voice == "nova" %}selected{% endif %}>OpenAI Nova</option>
+            <option value="onyx" {% if cfg.tts_voice == "onyx" %}selected{% endif %}>OpenAI Onyx</option>
+            <option value="alloy" {% if cfg.tts_voice == "alloy" %}selected{% endif %}>OpenAI Alloy</option>
+          </select>
+        </div>
+        <div>
+          <label>Klucz API OpenAI (opcjonalnie dla silnika OpenAI)</label>
+          <input type="password" name="tts_openai_api_key" id="ttsOpenAiKey" placeholder="sk-...">
+        </div>
+      </div>
+
+      <div class="row2" style="margin-top:8px;">
+        <div>
+          <label>Szybkość mowy: <strong id="rateLabel">{{ cfg.tts_rate }}x</strong></label>
+          <input type="range" name="tts_rate" id="ttsRate" min="0.5" max="2.0" step="0.1" value="{{ cfg.tts_rate }}" oninput="document.getElementById('rateLabel').textContent=this.value+'x'">
+        </div>
+        <div>
+          <label>Głośność komunikatów: <strong id="volLabel">{{ cfg.tts_volume }}%</strong></label>
+          <input type="range" name="tts_volume" id="ttsVolume" min="0" max="100" step="5" value="{{ cfg.tts_volume }}" oninput="document.getElementById('volLabel').textContent=this.value+'%'">
+        </div>
+      </div>
+
+      <div class="test-bar">
+        <input type="text" id="ttsSampleText" value="Uwaga. Nowy dokument oznaczony jako sprawa OmniPost został umieszczony w przegródce.">
+        <button type="button" class="btn btn-amber" onclick="previewVoice()"> Odsłuchaj próbkę głosu</button>
+      </div>
+    </div>
+
+    <div style="margin-bottom:22px;">
+      <button type="submit" class="btn btn-green" style="font-size:14.5px;padding:11px 22px;"> Zapisz całą konfigurację Komunikacji i Głosu AI</button>
+    </div>
+  </form>
+
+  <!-- KARTA 4: KANAŁY ODBIORCÓW -->
+  <div class="card">
+    <h2><span> Preferowane kanały i dane kontaktowe adresatów</span></h2>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="save_recipients">
+      <table>
+        <thead>
+          <tr><th>Adresat</th><th>Preferowany kanał</th><th>E-mail</th><th>Telegram Chat ID</th><th>Numer WhatsApp</th></tr>
+        </thead>
+        <tbody>
+          {% for r in recipients %}
+          <tr>
+            <td><strong>{{ r.first_name }} {{ r.last_name }}</strong></td>
+            <td>
+              <select name="channel_{{ r.id }}">
+                <option value="email" {% if r.preferred_channel == "email" %}selected{% endif %}>E-mail</option>
+                <option value="telegram" {% if r.preferred_channel == "telegram" %}selected{% endif %}>Telegram</option>
+                <option value="whatsapp" {% if r.preferred_channel == "whatsapp" %}selected{% endif %}>WhatsApp</option>
+                <option value="all" {% if r.preferred_channel == "all" %}selected{% endif %}>Wszystkie kanały</option>
+              </select>
+            </td>
+            <td><input type="email" name="email_{{ r.id }}" value="{{ r.email }}"></td>
+            <td><input type="text" name="tg_{{ r.id }}" value="{{ r.telegram_chat_id }}" placeholder="np. 123456789"></td>
+            <td><input type="text" name="wa_{{ r.id }}" value="{{ r.whatsapp_number }}" placeholder="+48..."></td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5">Brak adresatów w bazie danych.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <div style="margin-top:12px;"><button type="submit" class="btn btn-cyan">Zapisz kanały adresatów</button></div>
+    </form>
+  </div>
+
+  <!-- KARTA 5: OSTATNIE DYSPOZYCJE I ODPOWIEDZI ZWROTNE -->
+  <div class="card">
+    <h2>
+      <span> Rejestr dokumentów i odpowiedzi zwrotne</span>
+      <form method="post" style="margin:0;">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="sync_inbound">
+        <button type="submit" class="btn btn-slate"> Pobierz odpowiedzi teraz (IMAP / Telegram)</button>
+      </form>
+    </h2>
+    <table>
+      <thead><tr><th>Sprawa</th><th>Dokument</th><th>Adresat / Przegródka</th><th>Termin</th><th>Status</th><th>Historia wiadomości</th></tr></thead>
+      <tbody>
+        {% for d in dispatches %}
+        <tr>
+          <td><strong>{{ d.case_tag }}</strong></td>
+          <td>{{ d.title }}</td>
+          <td>{{ d.recipient }}<br><small style="color:#94a3b8;">{{ d.zone|default:"" }}</small></td>
+          <td>{{ d.due_at|date:"Y-m-d H:i"|default:"" }}</td>
+          <td><span class="badge {% if d.status == 'replied' %}badge-replied{% endif %}">{{ d.get_status_display }}</span></td>
+          <td>
+            {% for m in d.messages.all %}
+              <div class="msg-bubble {% if m.direction == 'inbound' %}msg-inbound{% endif %}">
+                <strong>[{{ m.channel|upper }}] {{ m.sender_label }}</strong> ({{ m.created_at|date:"H:i" }}): {{ m.body|truncatechars:140 }}
+              </div>
+            {% empty %}
+              <small style="color:#64748b;">Brak wiadomości</small>
+            {% endfor %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6">Brak zarejestrowanych dokumentów. Użyj Aplikacji Pracownika, aby dodać pierwszą sprawę.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+function showToast(msg, ok=true) {
+  const el = document.getElementById('ajaxToast');
+  el.textContent = msg;
+  el.style.display = 'block';
+  el.style.background = ok ? '#064e3b' : '#7f1d1d';
+  el.style.borderColor = ok ? '#10b981' : '#ef4444';
+  el.style.color = ok ? '#a7f3d0' : '#fecaca';
+}
+
+async function sendTest(channel, inputId) {
+  const target = document.getElementById(inputId).value.trim();
+  if (!target) { showToast('Wpisz adresata testowego przed wysłaniem.', false); return; }
+  showToast('Wysyłanie wiadomości testowej...', true);
+  const res = await fetch('/omnipost-portal/office/api/comm/test/', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({channel, target})
+  });
+  const data = await res.json();
+  showToast(data.detail || (data.ok ? 'Wysłano!' : 'Błąd wysyłki'), data.ok);
+}
+
+async function previewVoice() {
+  const engine = document.getElementById('ttsEngine').value;
+  const voice = document.getElementById('ttsVoice').value;
+  const rate = parseFloat(document.getElementById('ttsRate').value || '1.0');
+  const vol = parseInt(document.getElementById('ttsVolume').value || '90', 10) / 100.0;
+  const text = document.getElementById('ttsSampleText').value.trim();
+  const openai_key = document.getElementById('ttsOpenAiKey').value.trim();
+
+  const res = await fetch('/omnipost-portal/office/api/comm/tts-preview/', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({engine, voice, rate, text, openai_key})
+  });
+  const ctype = res.headers.get('content-type') || '';
+  if (ctype.includes('audio/')) {
+    const blob = await res.blob();
+    const audio = new Audio(URL.createObjectURL(blob));
+    audio.volume = vol;
+    audio.play();
+    showToast('Odtwarzanie próbki Głosu AI...', true);
+  } else {
+    const data = await res.json();
+    showToast(data.detail || 'Odtwarzanie głosem lokalnym przeglądarki...', true);
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'pl-PL';
+      u.rate = rate;
+      u.volume = vol;
+      window.speechSynthesis.speak(u);
+    }
+  }
+}
+</script>
+</body>
+</html>

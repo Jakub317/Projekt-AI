@@ -99,3 +99,35 @@ Lekki program okienkowy dla systemu Windows działający w zasobniku systemowym 
 ##  Kierunek dalszego rozwoju (koncepcja)
 
 * **Stereoskopowy monitoring 3D (Dual-Camera / RGB-D):** Rozszerzenie detekcji 2D o pomiar wysokości stosu dokumentów w milimetrach nad dnem przegródki, eliminację fałszywych alarmów od cieni oraz detekcję przesłoniętych przesyłek.
+
+---
+
+##  Audyt jakości, spójności kodu i diagnostyka systemu
+
+W repozytorium znajduje się automatyczny skrypt kontrolny **`scripts/audit_omnipost.py`**, który w kilka sekund weryfikuje spójność całego projektu (bez ingerencji w dane produkcyjne).
+
+### Jak uruchomić pełny test kontrolny?
+```powershell
+docker exec omnipost_web python /app/scripts/audit_omnipost.py
+```
+
+### Co sprawdza audytor `scripts/audit_omnipost.py`?
+1. **Składnię i kodowanie plików `.py`**  wykrywa błędy składni, ukryte nagłówki UTF-8 BOM (`\ufeff`) oraz zduplikowane klasy i funkcje.
+2. **Spójność modeli i migracji bazy danych**  uruchamia `makemigrations --check --dry-run` i potwierdza pełną synchronizację schematu MariaDB.
+3. **Szablony HTML i skrypty JS**  wykrywa powtórzone identyfikatory `id="..."` mogące powodować konflikty w przeglądarce.
+4. **Testy End-to-End (HTTP 200) wszystkich kluczowych podstron i API**:
+   - `/`  Wizytówka główna z animowanym cyklem semafora
+   - `/omnipost-portal/office/`  Panel demonstracyjny i podgląd detekcji
+   - `/omnipost-portal/office/cockpit/`  Pulpit Operatora (Kamera AI i kalibracja stref)
+   - `/omnipost-portal/office/staff-desk/`  Stanowisko Urzędnika (Rejestracja spraw, Semafor, Głos AI)
+   - `/omnipost-portal/office/comm-settings/`  Wielokanałowa Komunikacja (SMTP/IMAP, Telegram, WhatsApp), Lektor AI (`edge-tts`: Zofia / Marek) oraz edytor wersji komunikatów
+   - `/omnipost-portal/office/tech-check/`  Furtka diagnostyczna technika (Check-in sprzętu)
+   - `/omnipost-portal/office/download/staff-client/`  Pobieranie klienta desktopowego Windows (`OmniPost_Pracownik.exe`)
+   - `/omnipost-portal/office/api/staff/state/`  Główne API stanu spraw i komunikatów głosowych
+
+### Szybka diagnostyka kontenera (gdy strona nie odpowiada)
+```powershell
+docker ps -a
+docker logs --tail 40 omnipost_web
+docker exec omnipost_web python manage.py check
+```

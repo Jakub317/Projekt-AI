@@ -332,29 +332,47 @@ class ExaminationSession(models.Model):
         verbose_name = "Sesja Egzaminacyjna"
         verbose_name_plural = "Sesje Egzaminacyjne"
 
+
+
 class VoiceMessageTemplate(models.Model):
-    """Szablony powiadomie? z obs?ug? wielu j?zyk?w."""
-    LANGUAGE_CHOICES = [
-        ('pl', 'Polski'),
-        ('en', 'Angielski'),
-        ('de', 'Niemiecki'),
-    ]
-    name = models.CharField(max_length=100)
-    language = models.CharField(max_length=2, choices=LANGUAGE_CHOICES, default='pl')
-    subject = models.CharField(max_length=200)
-    body = models.TextField()
-    is_active = models.BooleanField(default=True)
+    """Wersje / szablony komunikatów głosowych i tekstowych przypisywane do odbiorców."""
+    name = models.CharField(max_length=120, unique=True)
+    body = models.TextField(
+        default="Uwaga {odbiorca}. Nowy dokument: {tytul} ({sprawa}) został umieszczony w przegródce {przegrodka}. Termin odbioru: {termin}."
+    )
+    is_default = models.BooleanField(default=False)
+    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        verbose_name = "Szablon Powiadomienia"
-        verbose_name_plural = "Szablony Powiadomie?"
+        ordering = ["-is_default", "name"]
+
+    def render_for(self, recipient_name="", title="", case_tag="", zone_label="", due_str=""):
+        text = self.body
+        repl = {
+            "{odbiorca}": recipient_name or "Adresacie",
+            "{tytul}": title or "Dokument",
+            "{sprawa}": case_tag or "",
+            "{przegrodka}": zone_label or "wyznaczonej",
+            "{termin}": due_str or "jak najszybciej",
+        }
+        for k, v in repl.items():
+            text = text.replace(k, v)
+        return text
+
+    @classmethod
+    def ensure_defaults(cls):
+        obj, _ = cls.objects.get_or_create(
+            name="Standardowy (domyślny)",
+            defaults={
+                "body": "Uwaga {odbiorca}. Nowy dokument {tytul} ({sprawa}) został umieszczony w przegródce {przegrodka}. Termin odbioru: {termin}.",
+                "is_default": True,
+            },
+        )
+        return obj
 
     def __str__(self):
-        return f"{self.name} [{self.get_language_display()}]"
+        return self.name
 
-
-
-# --- Moduł Wielokanałowej Komunikacji, Głosu AI i Rejestru Dokumentów ---
 
 class CommunicationSettings(models.Model):
     """Singleton z konfiguracją SMTP/IMAP, Telegram, WhatsApp oraz Głosu AI (TTS)."""

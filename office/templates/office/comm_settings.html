@@ -213,6 +213,7 @@
           <input type="checkbox" id="tplDefCheck" name="template_default" style="width:auto;"> Ustaw jako domyślną
         </label>
         <button type="submit" class="btn btn-green"> Zapisz wersję komunikatu</button>
+        <button type="button" class="btn btn-slate" onclick="newTemplateMode()"> Nowa pusta wersja</button>
         <button type="button" class="btn btn-amber" onclick="previewVoice()"> Odsłuchaj tę wersję głosem AI</button>
       </div>
     </form>
@@ -357,6 +358,7 @@ async function previewVoice() {
 </script>
 
 <script>
+function newTemplateMode() { const s = document.getElementById('tplSelector'); if (s) { s.selectedIndex = 0; loadTemplateFields(); document.getElementById('tplNameInput').focus(); } }
 function loadTemplateFields() {
   const sel = document.getElementById('tplSelector');
   const opt = sel.options[sel.selectedIndex];

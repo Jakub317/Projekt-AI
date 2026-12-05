@@ -1,9 +1,76 @@
+﻿<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OmniPost AI  Stanowisko Urzędnika (Semafor na żywo)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", Roboto, system-ui, sans-serif; }
+  header { padding: 12px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  header h1 { margin: 0; font-size: 19px; }
+  .nav-links a { text-decoration: none; font-size: 13px; padding: 6px 12px; border-radius: 8px; }
+  .container { max-width: 1600px; margin: 0 auto; padding: 18px 22px; }
+  .lights-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
+  @media (max-width: 900px) { .lights-bar { grid-template-columns: 1fr 1fr; } }
+  .light-card { border-radius: 12px; padding: 12px 16px; display: flex; align-items: center; gap: 12px; }
+  .lamp { width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0; display: inline-block; }
+  .lamp-yellow { background: #facc15; box-shadow: 0 0 14px #facc15; }
+  .lamp-green { background: #22c55e; box-shadow: 0 0 14px #22c55e; }
+  .lamp-purple { background: #c084fc; box-shadow: 0 0 14px #c084fc; }
+  .lamp-blue { background: #38bdf8; box-shadow: 0 0 14px #38bdf8; }
+  .semafor-box { display: inline-flex; align-items: center; gap: 6px; background: #090d16; border: 1.5px solid #334155; padding: 5px 9px; border-radius: 999px; }
+  .sem-bulb { width: 13px; height: 13px; border-radius: 50%; opacity: 0.18; transition: all 0.25s ease; }
+  .sem-bulb.on { opacity: 1; transform: scale(1.18); }
+  .sem-y.on { background: #facc15; box-shadow: 0 0 10px #facc15; }
+  .sem-g.on { background: #22c55e; box-shadow: 0 0 10px #22c55e; }
+  .sem-p.on { background: #c084fc; box-shadow: 0 0 10px #c084fc; }
+  .sem-b.on { background: #38bdf8; box-shadow: 0 0 10px #38bdf8; }
+  .sem-y { background: #facc15; } .sem-g { background: #22c55e; } .sem-p { background: #c084fc; } .sem-b { background: #38bdf8; }
+  .card { border-radius: 14px; padding: 18px; margin-bottom: 18px; }
+  .card h2 { margin: 0 0 12px 0; font-size: 15.5px; border-bottom: 1px solid #1e293b; padding-bottom: 8px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  @media (max-width: 950px) { .grid3 { grid-template-columns: 1fr; } }
+  label { display: block; font-size: 12px; margin: 6px 0 4px; }
+  input, select, textarea { width: 100%; padding: 9px 10px; border-radius: 8px; font-size: 13.5px; }
+  .btn { border: none; border-radius: 8px; padding: 8px 13px; font-size: 12.5px; font-weight: 600; cursor: pointer; color: #fff; background: #2563eb; }
+  .btn-green { background: #16a34a; } .btn-amber { background: #d97706; } .btn-cyan { background: #0284c7; } .btn-slate { background: #334155; }
+  .quick-btns { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 9px 10px; text-align: left; vertical-align: middle; }
+  .msg-line { border-left: 3px solid #38bdf8; padding: 5px 8px; border-radius: 5px; margin-top: 4px; font-size: 12px; }
+  .msg-in { border-left-color: #22c55e; }
+</style>
 <link rel="stylesheet" href="/static/office/omnipost_theme.css">
 <script src="/static/office/omnipost_theme.js"></script>
-﻿
-  <!-- FORMULARZ REJESTRACJI DOKUMENTU -->
+</head>
+<body>
+<header>
+  <h1>OmniPost &amp; SmartShelf AI</h1>
+  <div class="nav-links">
+    <a href="/omnipost-portal/office/cockpit/">Pulpit Operatora</a>
+    <a href="/omnipost-portal/office/staff-desk/" class="active">Stanowisko Urzędnika</a>
+    <a href="/omnipost-portal/office/operations/">Operacje</a>
+    <a href="/omnipost-portal/office/comm-settings/">Komunikacja &amp; Głos AI</a>
+    <a href="/omnipost-portal/office/documents/">Dokumenty</a>
+    <a href="/omnipost-portal/office/greek/">Porządek Grecki</a>
+    <a href="/omnipost-portal/office/console/">Konsola</a>
+    <a href="/omnipost-portal/office/tech-check/">Check-in</a>
+    <a href="/omnipost-portal/office/mobile-cam/" target="_blank">Kamera</a>
+    <a href="/omnipost-portal/office/download/staff-client/" style="background:#16a34a !important;color:#fff !important;">Pobierz .exe</a>
+  </div>
+</header>
+
+<div class="container">
+  <div class="lights-bar">
+    <div class="card light-card"><span class="lamp lamp-yellow"></span><div><small>Żółte: Wysłano / Czeka na skan</small><div id="cntYellow" style="font-size:21px;font-weight:700;">0</div></div></div>
+    <div class="card light-card"><span class="lamp lamp-green"></span><div><small>Zielone: Kamera potwierdziła</small><div id="cntGreen" style="font-size:21px;font-weight:700;">0</div></div></div>
+    <div class="card light-card"><span class="lamp lamp-purple"></span><div><small>Fioletowe: Odpowiedź adresata</small><div id="cntPurple" style="font-size:21px;font-weight:700;">0</div></div></div>
+    <div class="card light-card"><span class="lamp lamp-blue"></span><div><small>Niebieskie: Odebrane z półki</small><div id="cntBlue" style="font-size:21px;font-weight:700;">0</div></div></div>
+  </div>
+
   <div class="card">
-    <h2><span> Zarejestruj dokument wkładany na półkę</span><span id="liveStatus" style="font-size:12px;color:#94a3b8;">Łączenie...</span></h2>
+    <h2><span>Zarejestruj dokument wkładany na półkę</span><span id="liveStatus" style="font-size:12px;color:#22c55e;">Łączenie...</span></h2>
     <div class="grid3">
       <div>
         <label>Adresat</label>
@@ -28,37 +95,25 @@
           <button type="button" class="btn btn-slate" onclick="document.getElementById('docDue').value=''">Wyczyść</button>
         </div>
         <div style="margin-top:12px;">
-          <button type="button" class="btn btn-green" style="width:100%;padding:11px;font-size:14px;" onclick="createDispatch()"> Zarejestruj i wyślij powiadomienie</button>
+          <button type="button" class="btn btn-green" style="width:100%;padding:11px;font-size:14px;" onclick="createDispatch()">Zarejestruj i wyślij powiadomienie</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- TABELA KONTROLI I SYGNALIZACJI -->
   <div class="card">
     <h2>
-      <span> Kontrola dokumentów na półce (Sygnalizacja na żywo)</span>
-      <div>
-        <button type="button" class="btn btn-slate" onclick="syncReplies()"> Pobierz odpowiedzi (IMAP / Telegram)</button>
-      </div>
+      <span>Kontrola dokumentów na półce (Semafor na żywo)</span>
+      <button type="button" class="btn btn-slate" onclick="syncReplies()">Pobierz odpowiedzi (IMAP / Telegram)</button>
     </h2>
     <table>
       <thead>
-        <tr>
-          <th>Sygnalizacja</th>
-          <th>Sprawa</th>
-          <th>Adresat / Przegródka</th>
-          <th>Dokument &amp; Opis</th>
-          <th>Termin odbioru</th>
-          <th>Korespondencja &amp; Log kamery</th>
-          <th>Akcje</th>
-        </tr>
+        <tr><th>Semafor</th><th>Sprawa</th><th>Adresat / Przegródka</th><th>Dokument &amp; Opis</th><th>Termin odbioru</th><th>Korespondencja &amp; Log kamery</th><th>Akcje</th></tr>
       </thead>
       <tbody id="dispatchBody"></tbody>
     </table>
   </div>
 </div>
-
 <script>
 let stateData = {recipients: [], zones: [], dispatches: [], tts: {}};
 let knownStates = {};
@@ -93,11 +148,21 @@ function autoMatchZone() {
   if (z) document.getElementById('zoneSelect').value = z.id;
 }
 
-function lightBadge(status) {
-  if (status === 'confirmed_on_shelf') return '<span class="pill pill-green"> Kamera potwierdziła</span>';
-  if (status === 'picked_up') return '<span class="pill pill-blue"> Odebrane</span>';
-  if (status === 'replied') return '<span class="pill pill-purple"> Odpowiedź adresata</span>';
-  return '<span class="pill pill-yellow"> Wysłano / Czeka na skan</span>';
+function renderSemafor(status) {
+  const isG = status === 'confirmed_on_shelf';
+  const isB = status === 'picked_up';
+  const isP = status === 'replied';
+  const isY = !isG && !isB && !isP;
+  const label = isG ? 'Kamera potwierdziła' : (isB ? 'Odebrane' : (isP ? 'Odpowiedź' : 'Czeka na skan'));
+  return `<div style="display:flex;align-items:center;gap:8px;">
+    <div class="semafor-box" title="${label}">
+      <span class="sem-bulb sem-y ${isY ? 'on' : ''}"></span>
+      <span class="sem-bulb sem-g ${isG ? 'on' : ''}"></span>
+      <span class="sem-bulb sem-p ${isP ? 'on' : ''}"></span>
+      <span class="sem-bulb sem-b ${isB ? 'on' : ''}"></span>
+    </div>
+    <strong style="font-size:12px;">${label}</strong>
+  </div>`;
 }
 
 async function loadState() {
@@ -114,7 +179,7 @@ async function loadState() {
 
     const zoneSel = document.getElementById('zoneSelect');
     const prevZone = zoneSel.value;
-    zoneSel.innerHTML = '<option value=""> Automatycznie / Brak </option>' + data.zones.map(z => `<option value="${z.id}">${z.label}</option>`).join('');
+    zoneSel.innerHTML = '<option value="">-- Automatycznie / Brak --</option>' + data.zones.map(z => `<option value="${z.id}">${z.label}</option>`).join('');
     if (prevZone) zoneSel.value = prevZone; else autoMatchZone();
 
     let y = 0, g = 0, b = 0, p = 0;
@@ -134,15 +199,15 @@ async function loadState() {
 
       const msgsHtml = d.messages.map(m => `<div class="msg-line ${m.direction === 'inbound' ? 'msg-in' : ''}"><strong>[${m.channel.toUpperCase()}] ${m.sender_label}</strong> (${m.created_at}): ${m.body}</div>`).join('');
       return `<tr>
-        <td>${lightBadge(d.status)}</td>
+        <td>${renderSemafor(d.status)}</td>
         <td><strong>${d.case_tag}</strong></td>
-        <td><strong>${d.recipient_name}</strong><br><small style="color:#94a3b8;">${d.zone_label || ''}</small></td>
-        <td><strong>${d.title}</strong>${d.notes ? `<br><small style="color:#cbd5e1;">${d.notes}</small>` : ''}</td>
+        <td><strong>${d.recipient_name}</strong><br><small>${d.zone_label || ''}</small></td>
+        <td><strong>${d.title}</strong>${d.notes ? `<br><small>${d.notes}</small>` : ''}</td>
         <td>${d.due_at || ''}</td>
-        <td>${msgsHtml || '<small style="color:#64748b;">Brak wpisów</small>'}</td>
+        <td>${msgsHtml || '<small>Brak wpisów</small>'}</td>
         <td style="white-space:nowrap;">
-          <button class="btn btn-cyan" onclick="docAction(${d.id}, 'mark_picked_up')"> Odebrany</button>
-          <button class="btn btn-amber" onclick="docAction(${d.id}, 'notify')"> Ponów</button>
+          <button class="btn btn-cyan" onclick="docAction(${d.id}, 'mark_picked_up')">Odebrany</button>
+          <button class="btn btn-amber" onclick="docAction(${d.id}, 'notify')">Ponów</button>
         </td>
       </tr>`;
     }).join('') || '<tr><td colspan="7">Brak zarejestrowanych dokumentów. Dodaj pierwszy dokument powyżej.</td></tr>';

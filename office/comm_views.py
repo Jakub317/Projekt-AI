@@ -1,3 +1,4 @@
+from .models import NotificationTemplate
 ﻿import asyncio
 import json
 import urllib.request

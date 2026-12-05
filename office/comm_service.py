@@ -1,3 +1,4 @@
+from .models import NotificationTemplate
 ﻿import email
 from email.header import decode_header
 from email.message import EmailMessage

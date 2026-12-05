@@ -108,7 +108,7 @@ def comm_settings_view(request):
                 rec.email = request.POST.get(f"email_{rec.id}", rec.email).strip()
                 rec.telegram_chat_id = request.POST.get(f"tg_{rec.id}", rec.telegram_chat_id).strip()
                 rec.whatsapp_number = request.POST.get(f"wa_{rec.id}", rec.whatsapp_number).strip()
-                rec.save(update_fields=["preferred_channel", "email", "telegram_chat_id", "whatsapp_number"])
+                rec.save(update_fields=["preferred_channel", "notification_template", "email", "telegram_chat_id", "whatsapp_number"])
             messages.success(request, "Zaktualizowano kanały komunikacji adresatów.")
             return redirect("office:comm_settings")
 
@@ -119,7 +119,8 @@ def comm_settings_view(request):
 
     context = {
         "cfg": cfg,
-        "recipients": Recipient.objects.all().order_by("last_name", "first_name"),
+        "recipients": Recipient.objects.select_related("notification_template").all().order_by("last_name", "first_name"),
+        "templates": VoiceMessageTemplate.objects.all(),
         "zones": RecipientZone.objects.select_related("shelf", "recipient").all(),
         "dispatches": DocumentDispatch.objects.select_related("recipient", "zone").prefetch_related("messages")[:25],
     }

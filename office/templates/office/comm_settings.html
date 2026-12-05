@@ -414,5 +414,41 @@ window.addEventListener('DOMContentLoaded', () => {
 });
 </script>
 
+<script>
+
+async function playTemplateText(txt) {
+  if (!txt) return;
+  const voiceEl = document.querySelector('[name="tts_voice"]');
+  const rateEl = document.querySelector('[name="tts_rate"]');
+  const engineEl = document.querySelector('[name="tts_engine"]');
+  const payload = {
+    text: txt,
+    voice: voiceEl ? voiceEl.value : 'pl-PL-ZofiaNeural',
+    rate: rateEl ? parseFloat(rateEl.value || '1.0') : 1.0,
+    engine: engineEl ? engineEl.value : 'edge_tts'
+  };
+  try {
+    const res = await fetch('/omnipost-portal/office/api/comm/tts-preview/', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(payload)
+    });
+    const ct = res.headers.get('content-type') || '';
+    if (ct.includes('audio')) {
+      const blob = await res.blob();
+      const audio = new Audio(URL.createObjectURL(blob));
+      await audio.play();
+      return;
+    }
+  } catch (e) {}
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(txt);
+    u.lang = 'pl-PL';
+    window.speechSynthesis.speak(u);
+  }
+}
+
+</script>
 </body>
 </html>

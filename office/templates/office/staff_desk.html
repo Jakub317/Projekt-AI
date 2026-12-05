@@ -254,8 +254,13 @@ async function docAction(id, action) {
 }
 
 async function syncReplies() {
-  await fetch('/omnipost-portal/office/api/staff/sync/', {method: 'POST'});
-  loadState();
+  const st = document.getElementById('liveStatus');
+  st.textContent = 'Sprawdzanie IMAP / Telegram...';
+  const res = await fetch('/omnipost-portal/office/api/staff/sync/', {method: 'POST'});
+  const data = await res.json();
+  await loadState();
+  const cnt = (data.email_replies || 0) + (data.telegram_replies || 0);
+  st.textContent = cnt > 0 ? `Pobrano nowe odpowiedzi: ${cnt}` : 'Brak nowych odpowiedzi (sprawdź czy IMAP/Telegram są włączone)';
 }
 
 loadState();

@@ -1,120 +1,149 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="pl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>OmniPost AI™ — SmartShelf Vision</title>
+<title>OmniPost AI  SmartShelf Vision &amp; Wielokanałowe Biuro</title>
 <style>
-  :root { --bg:#050811; --card:rgba(15,23,42,.75); --cyan:#38bdf8; --purple:#a855f7; --emerald:#10b981; --text:#f8fafc; --muted:#94a3b8; }
+  :root { --bg:#050811; --card:rgba(15,23,42,.82); --cyan:#38bdf8; --purple:#a855f7; --emerald:#10b981; --amber:#facc15; --text:#f8fafc; --muted:#94a3b8; }
   * { box-sizing:border-box; margin:0; padding:0; }
   body { background:var(--bg); color:var(--text); font-family:'Segoe UI',system-ui,sans-serif; overflow-x:hidden; line-height:1.6; }
   .bg-grid { position:fixed; inset:0; z-index:-2; background-image:linear-gradient(to right,rgba(56,189,248,.07) 1px,transparent 1px),linear-gradient(to bottom,rgba(56,189,248,.07) 1px,transparent 1px); background-size:44px 44px; }
-  .orb { position:fixed; width:520px; height:520px; border-radius:50%; filter:blur(120px); z-index:-1; opacity:.35; pointer-events:none; }
+  .orb { position:fixed; width:540px; height:540px; border-radius:50%; filter:blur(120px); z-index:-1; opacity:.35; pointer-events:none; }
   .o1 { top:-150px; left:-100px; background:var(--cyan); }
   .o2 { bottom:-150px; right:-100px; background:var(--purple); }
-  nav { max-width:1200px; margin:0 auto; padding:24px 32px; display:flex; justify-content:space-between; align-items:center; }
+  nav { max-width:1240px; margin:0 auto; padding:22px 28px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:14px; }
   .brand { display:flex; align-items:center; gap:12px; text-decoration:none; color:var(--text); font-size:1.4rem; font-weight:800; }
   .brand span { color:var(--cyan); }
   .tm { font-size:.65rem; vertical-align:super; color:var(--purple); }
-  .nav-links { display:flex; gap:12px; }
-  .btn { padding:10px 20px; border-radius:10px; font-weight:600; font-size:.9rem; text-decoration:none; transition:.2s; display:inline-flex; align-items:center; gap:8px; }
-  .btn-ghost { color:var(--text); border:1px solid rgba(255,255,255,.15); background:rgba(255,255,255,.04); }
-  .btn-ghost:hover { border-color:var(--cyan); }
-  .btn-primary { background:linear-gradient(135deg,var(--cyan),#0284c7); color:#030712; font-weight:700; box-shadow:0 0 24px rgba(56,189,248,.4); }
-  .btn-primary:hover { transform:translateY(-2px); box-shadow:0 0 36px rgba(56,189,248,.65); }
-  .hero { max-width:1200px; margin:25px auto 70px; padding:0 32px; display:grid; grid-template-columns:1.15fr .85fr; gap:44px; align-items:center; }
-  .badge { display:inline-flex; align-items:center; gap:8px; padding:6px 14px; border-radius:999px; background:rgba(168,85,247,.15); border:1px solid rgba(168,85,247,.4); color:#d8b4fe; font-size:.8rem; font-weight:600; margin-bottom:18px; }
+  .nav-links { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  .btn { padding:10px 18px; border-radius:10px; font-weight:600; font-size:.88rem; text-decoration:none; transition:.2s; display:inline-flex; align-items:center; gap:8px; }
+  .btn-ghost { color:var(--text); border:1px solid rgba(255,255,255,.16); background:rgba(255,255,255,.05); }
+  .btn-ghost:hover { border-color:var(--cyan); transform:translateY(-1px); }
+  .btn-primary { background:linear-gradient(135deg,#22c55e,#16a34a); color:#fff; font-weight:700; box-shadow:0 0 24px rgba(34,197,94,.4); }
+  .btn-primary:hover { transform:translateY(-2px); box-shadow:0 0 34px rgba(34,197,94,.65); }
+  .btn-cyan { background:linear-gradient(135deg,#38bdf8,#0284c7); color:#030712; font-weight:700; box-shadow:0 0 22px rgba(56,189,248,.35); }
+  .hero { max-width:1240px; margin:18px auto 64px; padding:0 28px; display:grid; grid-template-columns:1.15fr .85fr; gap:40px; align-items:center; }
+  .badge { display:inline-flex; align-items:center; gap:8px; padding:6px 14px; border-radius:999px; background:rgba(168,85,247,.16); border:1px solid rgba(168,85,247,.42); color:#e9d5ff; font-size:.78rem; font-weight:600; margin-bottom:16px; }
   .pulse { width:8px; height:8px; border-radius:50%; background:var(--emerald); box-shadow:0 0 10px var(--emerald); }
-  h1 { font-size:3.2rem; font-weight:850; line-height:1.12; margin-bottom:20px; }
+  h1 { font-size:2.95rem; font-weight:850; line-height:1.14; margin-bottom:18px; }
   h1 .grad { background:linear-gradient(90deg,#38bdf8,#a855f7,#34d399); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
-  .lead { font-size:1.1rem; color:var(--muted); margin-bottom:28px; }
-  .actions { display:flex; flex-wrap:wrap; gap:14px; margin-bottom:32px; }
-  .stats { display:flex; gap:32px; border-top:1px solid rgba(255,255,255,.1); padding-top:20px; }
-  .stat-val { font-size:1.6rem; font-weight:800; color:var(--cyan); }
-  .stat-lbl { font-size:.8rem; color:var(--muted); }
-  .scanner { background:var(--card); border:1px solid rgba(56,189,248,.3); border-radius:20px; padding:22px; box-shadow:0 25px 60px rgba(0,0,0,.65); }
-  .scan-hdr { display:flex; justify-content:space-between; font-size:.75rem; color:var(--cyan); font-family:monospace; margin-bottom:12px; }
-  .stage { position:relative; height:290px; border-radius:12px; background:linear-gradient(180deg,#0f172a,#1e293b); border:1px solid rgba(255,255,255,.08); overflow:hidden; }
+  .lead { font-size:1.06rem; color:var(--muted); margin-bottom:24px; }
+  .actions { display:flex; flex-wrap:wrap; gap:12px; margin-bottom:28px; }
+  .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:18px; border-top:1px solid rgba(255,255,255,.12); padding-top:18px; }
+  .stat-val { font-size:1.45rem; font-weight:800; color:var(--cyan); }
+  .stat-lbl { font-size:.78rem; color:var(--muted); }
+  .scanner { background:var(--card); border:1px solid rgba(56,189,248,.32); border-radius:20px; padding:20px; box-shadow:0 25px 60px rgba(0,0,0,.65); }
+  .scan-hdr { display:flex; justify-content:space-between; align-items:center; font-size:.74rem; color:var(--cyan); font-family:monospace; margin-bottom:12px; }
+  .sem-demo { display:inline-flex; gap:6px; background:#090d16; padding:4px 9px; border-radius:999px; border:1px solid #334155; }
+  .sem-demo span { width:11px; height:11px; border-radius:50%; }
+  .stage { position:relative; height:270px; border-radius:12px; background:linear-gradient(180deg,#0f172a,#1e293b); border:1px solid rgba(255,255,255,.08); overflow:hidden; }
   .laser { position:absolute; left:0; right:0; height:3px; background:linear-gradient(90deg,transparent,var(--cyan),var(--emerald),transparent); box-shadow:0 0 18px var(--cyan); animation:scan 3.2s ease-in-out infinite; z-index:5; }
   @keyframes scan { 0%,100% { top:8%; } 50% { top:90%; } }
-  .box { position:absolute; border:2px solid var(--emerald); border-radius:8px; background:rgba(16,185,129,.12); padding:10px; font-size:.85rem; }
-  .tag { position:absolute; top:-21px; left:-2px; background:var(--emerald); color:#022c22; font-size:.68rem; font-weight:800; padding:2px 8px; border-radius:4px 4px 4px 0; font-family:monospace; }
-  .b1 { top:42px; left:24px; width:46%; height:100px; }
-  .b2 { bottom:28px; right:24px; width:50%; height:105px; border-color:var(--purple); background:rgba(168,85,247,.12); }
+  .box { position:absolute; border:2px solid var(--emerald); border-radius:8px; background:rgba(16,185,129,.12); padding:10px; font-size:.82rem; }
+  .tag { position:absolute; top:-21px; left:-2px; background:var(--emerald); color:#022c22; font-size:.66rem; font-weight:800; padding:2px 8px; border-radius:4px 4px 4px 0; font-family:monospace; }
+  .b1 { top:38px; left:22px; width:48%; height:95px; }
+  .b2 { bottom:24px; right:22px; width:50%; height:98px; border-color:var(--purple); background:rgba(168,85,247,.12); }
   .b2 .tag { background:var(--purple); color:#fff; }
-  .feed { margin-top:12px; font-family:monospace; font-size:.75rem; color:#a7f3d0; background:rgba(0,0,0,.45); padding:10px; border-radius:8px; }
-  .features { max-width:1200px; margin:0 auto 80px; padding:0 32px; display:grid; grid-template-columns:repeat(3,1fr); gap:22px; }
-  .card { background:var(--card); border:1px solid rgba(255,255,255,.08); border-radius:16px; padding:26px; }
-  .card h3 { margin:12px 0 8px; font-size:1.15rem; }
-  .card p { color:var(--muted); font-size:.92rem; }
-  footer { border-top:1px solid rgba(255,255,255,.08); padding:24px; text-align:center; color:var(--muted); font-size:.82rem; }
-  @media(max-width:900px){ .hero,.features{ grid-template-columns:1fr; } h1{ font-size:2.3rem; } }
+  .feed { margin-top:12px; font-family:monospace; font-size:.74rem; color:#a7f3d0; background:rgba(0,0,0,.48); padding:10px; border-radius:8px; line-height:1.55; }
+  .features { max-width:1240px; margin:0 auto 70px; padding:0 28px; display:grid; grid-template-columns:repeat(3,1fr); gap:20px; }
+  .card { background:var(--card); border:1px solid rgba(255,255,255,.09); border-radius:16px; padding:24px; }
+  .card h3 { margin:10px 0 8px; font-size:1.1rem; color:#f8fafc; }
+  .card p { color:var(--muted); font-size:.9rem; }
+  footer { border-top:1px solid rgba(255,255,255,.08); padding:22px; text-align:center; color:var(--muted); font-size:.82rem; }
+  @media(max-width:920px){ .hero,.features{ grid-template-columns:1fr; } h1{ font-size:2.2rem; } }
 </style>
-
 <link rel="stylesheet" href="/static/office/omnipost_theme.css">
 <script src="/static/office/omnipost_theme.js"></script>
 </head>
 <body>
   <div class="bg-grid"></div><div class="orb o1"></div><div class="orb o2"></div>
-  
+
   <nav>
     <a href="/" class="brand">
       <svg width="38" height="38" viewBox="0 0 42 42" fill="none"><rect x="2" y="2" width="38" height="38" rx="11" fill="#38BDF8" fill-opacity=".15" stroke="#38BDF8" stroke-width="2.2"/><path d="M10 15L21 23L32 15" stroke="#38BDF8" stroke-width="2.4" stroke-linecap="round"/><rect x="10" y="13" width="22" height="16" rx="3" stroke="#F8FAFC" stroke-width="2"/><circle cx="31" cy="12" r="4" fill="#10B981"/></svg>
-      <div>Omni<span>Post</span> AI<span class="tm">™</span></div>
+      <div>Omni<span>Post</span> AI<span class="tm"></span></div>
     </a>
     <div class="nav-links">
-            <a href="/admin/" class="btn btn-ghost">Panel Admina</a>
-      <a href="/omnipost-portal/office/mobile-cam/" class="btn btn-ghost">📱 Kamera / Symulator</a>
+      <a href="/omnipost-portal/office/staff-desk/" class="btn btn-cyan"> Stanowisko Urzędnika</a>
+      <a href="/omnipost-portal/office/comm-settings/" class="btn btn-ghost"> Komunikacja &amp; Głos AI</a>
+      <a href="/omnipost-portal/office/tech-check/" class="btn btn-ghost"> Check-in</a>
+      <a href="/omnipost-portal/office/download/staff-client/" class="btn btn-primary"> Pobierz .exe</a>
     </div>
   </nav>
 
   <section class="hero">
     <div>
-      <div class="badge"><span class="pulse"></span> YOLOv8 + OCR + VOICE AI + PORZĄDEK GRECKI</div>
-      <h1>Zamień zwykłą półkę w <span class="grad">inteligentny punkt odbioru</span> poczty.</h1>
-      <p class="lead">Zero drogich paczkomatów. Jedna kamera wykrywa przesyłki, czyta dokumenty (OCR), pilnuje bałaganu (Porządek Grecki) i automatycznie powiadamia odbiorców przez SMS, MMS lub Voice Call.</p>
-      
-      <!-- TUTAJ USUNIĘTO ZDUPLIKOWANY LINK DO OPERATIONS -->
+      <div class="badge"><span class="pulse"></span> WIZJA AI + SEMAFOR  + E-MAIL / TELEGRAM / WHATSAPP + GŁOS AI</div>
+      <h1>Inteligentna półka biurowa z <span class="grad">semaforem na żywo i głosem AI</span>.</h1>
+      <p class="lead">Jedna kamera monitoruje przegródki, automatycznie potwierdza włożenie i odbiór pism na 4-komorowym semaforze, wysyła powiadomienia przez E-mail, Telegram lub WhatsApp, czyta komunikaty polskim lektorem AI i współpracuje z aplikacją desktopową Windows.</p>
+
       <div class="actions">
-        <a href="/omnipost-portal/office/cockpit/" class="btn btn-primary" style="background:#16a34a;">🎥 Pulpit Operatora (Kamera Live)</a>
-        <a href="/omnipost-portal/office/" class="btn btn-ghost">🚀 Porządek Grecki (Sterta Pism &amp; OCR)</a>
+        <a href="/omnipost-portal/office/cockpit/" class="btn btn-primary"> Pulpit Operatora (Kamera Live)</a>
+        <a href="/omnipost-portal/office/staff-desk/" class="btn btn-cyan"> Stanowisko Urzędnika (Semafor)</a>
+        <a href="/omnipost-portal/office/mobile-cam/" class="btn btn-ghost" target="_blank"> Sensor Kamery / Symulator</a>
+        <a href="/omnipost-portal/office/greek/" class="btn btn-ghost"> Porządek Grecki (OCR)</a>
       </div>
 
       <div class="stats">
-        <div><div class="stat-val">-85%</div><div class="stat-lbl">Kosztów vs Smart Lockers</div></div>
-        <div><div class="stat-val">&lt; 0.4s</div><div class="stat-lbl">Czas detekcji AI</div></div>
-        <div><div class="stat-val">24/7</div><div class="stat-lbl">Alerty SMS, MMS &amp; Voice</div></div>
+        <div><div class="stat-val">4-Komorowy</div><div class="stat-lbl">Semafor AI (   )</div></div>
+        <div><div class="stat-val">3 Kanały</div><div class="stat-lbl">SMTP/IMAP, Telegram, WhatsApp</div></div>
+        <div><div class="stat-val">WCAG AAA</div><div class="stat-lbl">5 motywów + Lektor AI + .exe</div></div>
       </div>
     </div>
+
     <div class="scanner">
-      <div class="scan-hdr"><span>CAM_01 // SMARTSHELF_VISION</span><span>CONF: 98.4%</span></div>
+      <div class="scan-hdr">
+        <span>CAM_01 // SMARTSHELF_VISION</span>
+        <span class="sem-demo" title="Semafor statusu">
+          <span style="background:#facc15;opacity:.35;"></span>
+          <span style="background:#22c55e;box-shadow:0 0 8px #22c55e;"></span>
+          <span style="background:#c084fc;opacity:.35;"></span>
+          <span style="background:#38bdf8;opacity:.35;"></span>
+        </span>
+      </div>
       <div class="stage">
         <div class="laser"></div>
-        <div class="box b1"><div class="tag">POLECONY 0.98</div>✉️ Strefa: Księgowość</div>
-        <div class="box b2"><div class="tag">PILNE_PISMO 0.95</div>📦 Odbiorca: Jan Kowalski</div>
+        <div class="box b1"><div class="tag"> POTWIERDZONO #1</div> Slot #1: Księgowość<br><small style="color:#a7f3d0;">Kamera potwierdziła pismo</small></div>
+        <div class="box b2"><div class="tag"> ODPOWIEDŹ [OMNIPOST #2]</div> Adresat: Jan Kowalski<br><small style="color:#e9d5ff;">Odbiorę o 14:30 (IMAP/TG)</small></div>
       </div>
-      <div class="feed">&gt; [DIFF-ENGINE] Wykryto nowy obiekt (+1)<br>&gt; [OCR] Odczytano: "Jan Kowalski, ul. Polna 1"<br>&gt; [VOICE-AI] Wysłano SMS i Voice Call... OK<br>&gt; [CHAOS-DETECT] Półka czysta, brak bałaganu.</div>
+      <div class="feed">&gt; [VISION-AI] Wykryto dokument w Slot #1 -&gt; Semafor: ZIELONE<br>&gt; [OMNIPOST-MAIL] Wysłano powiadomienie [OMNIPOST #1]... OK<br>&gt; [VOICE-AI] Zielone światło. Kamera potwierdziła dokument.<br>&gt; [CLIENT-EXE] Zsynchronizowano ze stanowiskami biurowymi.</div>
     </div>
   </section>
 
   <section class="features">
     <div class="card">
-      <div style="font-size:1.6rem;">👁️</div>
-      <h3>Dowolna przestrzeń + Porządek Grecki</h3>
-      <p>Działa na otwartych regałach i w skrzynkach. Wykrywa nie tylko przesyłki, ale też bałagan i przedmioty pozostawione poza wyznaczonymi strefami pracowniczymi.</p>
+      <div style="font-size:1.6rem;"></div>
+      <h3>Stanowisko Urzędnika i Semafor AI</h3>
+      <p>Rejestracja dokumentów z opisem i terminem odbioru. 4-komorowy semafor na żywo pokazuje wysłanie (), potwierdzenie przez kamerę (), odpowiedź adresata () oraz odbiór ().</p>
     </div>
     <div class="card">
-      <div style="font-size:1.6rem;">📞</div>
-      <h3>Asystent Głosowy, SMS &amp; MMS</h3>
-      <p>Automatycznie dzwoni z komunikatem głosowym i wysyła SMS/MMS z miniaturą przesyłki, gdy zbliża się lub mija termin odbioru pisma.</p>
+      <div style="font-size:1.6rem;"></div>
+      <h3>Wielokanałowa Komunikacja 2-Way</h3>
+      <p>Automatyczna wysyłka i odbiór odpowiedzi zwrotnych przez E-mail (SMTP/IMAP), Telegram Bot API oraz WhatsApp Cloud API ze śledzeniem spraw po znaczniku [OMNIPOST #ID].</p>
     </div>
     <div class="card">
-      <div style="font-size:1.6rem;">⚡</div>
-      <h3>Analiza Różnicowa (Diff) + OCR</h3>
-      <p>Porównuje obrazy przed i po, natychmiast wykrywając zmiany. Gemini AI odczytuje dane z korespondencji, automatycznie przypisując ją do pracownika.</p>
+      <div style="font-size:1.6rem;"></div>
+      <h3>Głos AI (Neural TTS) i Samouczek</h3>
+      <p>Polski syntezator mowy z regulacją tempa i głośności ogłasza zmiany świateł i nowe odpowiedzi, a wbudowany przewodnik Co mam zrobić? prowadzi użytkownika krok po kroku.</p>
+    </div>
+    <div class="card">
+      <div style="font-size:1.6rem;"></div>
+      <h3>Aplikacja Windows OmniPost_Pracownik.exe</h3>
+      <p>Samodzielny program w zasobniku systemowym Windows pobierany jednym kliknięciem z portalu  umożliwia obsługę korespondencji z każdego biurka w sieci lokalnej.</p>
+    </div>
+    <div class="card">
+      <div style="font-size:1.6rem;"></div>
+      <h3>Dostępność WCAG AA/AAA i 5 Motywów</h3>
+      <p>Przełącznik motywów (Nocny, Dzienny, Hawajski, Afrykański, Wysoki Kontrast) oraz skalowanie czcionki (A- / A / A+) zapamiętywane na wszystkich ekranach i w aplikacji .exe.</p>
+    </div>
+    <div class="card">
+      <div style="font-size:1.6rem;"></div>
+      <h3>Furtka Technika (Check-in) i OCR</h3>
+      <p>Wbudowana diagnostyka kontroluje bazę danych, świeżość klatek kamery, kody HTTP wszystkich widoków oraz obsługuje tryb Porządku Greckiego do skanowania stert pism.</p>
     </div>
   </section>
 
-  <footer>&copy; 2026 OmniPost AI™ — SmartShelf Vision Systems. Projekt edukacyjny.</footer>
+  <footer>OmniPost &amp; SmartShelf AI  Inteligentny System Obiegu Korespondencji Biurowej | <a href="/omnipost-portal/office/tech-check/" style="color:#38bdf8;text-decoration:none;">Diagnostyka Technika</a></footer>
 </body>
 </html>

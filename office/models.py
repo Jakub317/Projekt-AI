@@ -486,5 +486,7 @@ class DispatchMessage(models.Model):
 
 class NotificationTemplate(models.Model):
     name = models.CharField(max_length=120, blank=True)
+    language = models.CharField(max_length=16, default="pl")
     subject = models.CharField(max_length=200, blank=True)
     body = models.TextField(blank=True)
+    is_active = models.BooleanField(default=True)

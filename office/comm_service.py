@@ -70,7 +70,7 @@ def _http_json_request(url: str, payload: dict = None, headers: dict = None, tim
 def render_dispatch_text(dispatch) -> str:
     tpl = getattr(dispatch.recipient, "notification_template", None) or VoiceMessageTemplate.ensure_defaults()
     due_str = dispatch.due_at.strftime("%Y-%m-%d %H:%M") if dispatch.due_at else "jak najszybciej"
-    zone_label = dispatch.zone.label if dispatch.zone else "wyznaczonej"
+    zone_label = (getattr(dispatch.zone, "name", "") or str(dispatch.zone)) if dispatch.zone else "wyznaczonej"
     text = tpl.render_for(
         recipient_name=dispatch.recipient.name,
         title=dispatch.title,

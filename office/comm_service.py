@@ -65,6 +65,23 @@ def _http_json_request(url: str, payload: dict = None, headers: dict = None, tim
         return json.loads(raw) if raw else {}
 
 
+
+def render_dispatch_text(dispatch) -> str:
+    tpl = getattr(dispatch.recipient, "notification_template", None) or NotificationTemplate.ensure_defaults()
+    due_str = dispatch.due_at.strftime("%Y-%m-%d %H:%M") if dispatch.due_at else "jak najszybciej"
+    zone_label = dispatch.zone.label if dispatch.zone else "wyznaczonej"
+    text = tpl.render_for(
+        recipient_name=dispatch.recipient.name,
+        title=dispatch.title,
+        case_tag=dispatch.case_tag,
+        zone_label=zone_label,
+        due_str=due_str,
+    )
+    if dispatch.notes:
+        text += f" | Uwagi: {dispatch.notes}"
+    return text
+
+
 class CommunicationRouter:
     """Centralny router wysyłki powiadomień i odbioru odpowiedzi zwrotnych."""
 

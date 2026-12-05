@@ -191,7 +191,7 @@ async function loadState() {
       else y++;
 
       if (!firstLoad && knownStates[d.id] && knownStates[d.id] !== d.status) {
-        if (d.status === 'confirmed_on_shelf') speakAI(`Zielone światło. Kamera potwierdziła dokument ${d.title} dla ${d.recipient_name}.`);
+        if (d.status === 'confirmed_on_shelf') speakAI(d.spoken_text || `Zielone światło. Kamera potwierdziła dokument ${d.title} dla ${d.recipient_name}.`);
         if (d.status === 'picked_up') speakAI(`Niebieskie światło. Dokument ${d.title} został odebrany.`);
         if (d.status === 'replied') speakAI(`Nowa odpowiedź od ${d.recipient_name} w sprawie ${d.title}.`);
       }

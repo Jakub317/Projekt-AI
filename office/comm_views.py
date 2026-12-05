@@ -225,6 +225,7 @@ def api_staff_state(request):
         dispatches.append({
             "id": d.id,
             "case_tag": d.case_tag,
+                "spoken_text": render_dispatch_text(d),
             "title": d.title,
             "notes": d.notes,
             "recipient_id": d.recipient_id,

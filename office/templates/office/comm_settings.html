@@ -313,5 +313,26 @@ async function previewVoice() {
   }
 }
 </script>
+
+<script>
+function loadTemplateFields() {
+  const sel = document.getElementById('tplSelector');
+  const opt = sel.options[sel.selectedIndex];
+  if (!opt || !opt.value) {
+    document.getElementById('tplNameInput').value = '';
+    document.getElementById('ttsSampleText').value = 'Uwaga {odbiorca}. Nowy dokument {tytul} ({sprawa}) został umieszczony w przegródce {przegrodka}. Termin odbioru: {termin}.';
+    document.getElementById('tplDefCheck').checked = false;
+    return;
+  }
+  document.getElementById('tplNameInput').value = opt.getAttribute('data-name') || '';
+  document.getElementById('ttsSampleText').value = opt.getAttribute('data-body') || '';
+  document.getElementById('tplDefCheck').checked = opt.getAttribute('data-def') === '1';
+}
+window.addEventListener('DOMContentLoaded', () => {
+  const sel = document.getElementById('tplSelector');
+  if (sel && sel.options.length > 1) { sel.selectedIndex = 1; loadTemplateFields(); }
+});
+</script>
+
 </body>
 </html>

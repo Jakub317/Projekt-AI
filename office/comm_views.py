@@ -71,6 +71,8 @@ def comm_settings_view(request):
         if action == "save_recipients":
             for rec in Recipient.objects.all():
                 rec.preferred_channel = request.POST.get(f"channel_{rec.id}", rec.preferred_channel)
+                tpl_raw = request.POST.get(f"tpl_{rec.id}")
+                rec.notification_template_id = int(tpl_raw) if tpl_raw else None
                 rec.email = request.POST.get(f"email_{rec.id}", rec.email).strip()
                 rec.telegram_chat_id = request.POST.get(f"tg_{rec.id}", rec.telegram_chat_id).strip()
                 rec.whatsapp_number = request.POST.get(f"wa_{rec.id}", rec.whatsapp_number).strip()

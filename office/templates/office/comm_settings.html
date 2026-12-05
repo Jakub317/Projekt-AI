@@ -185,6 +185,40 @@
     </div>
   </form>
 
+  <div class="card">
+    <h2> Wersje / Szablony komunikatów głosowych i tekstowych</h2>
+    <p style="font-size:12.5px;margin:0 0 10px;">Zapisuj własne wersje komunikatów i przypisuj je poszczególnym odbiorcom poniżej. Dostępne znaczniki: <code>{odbiorca}</code>, <code>{tytul}</code>, <code>{przegrodka}</code>, <code>{termin}</code>, <code>{sprawa}</code>.</p>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="save_template">
+      <div style="display:grid;grid-template-columns:1fr 2fr;gap:12px;align-items:end;">
+        <div>
+          <label>Wybierz wersję do edycji lub utwórz nową</label>
+          <select id="tplSelector" name="template_id" onchange="loadTemplateFields()">
+            <option value="">+ Nowa wersja komunikatu...</option>
+            {% for t in templates %}
+            <option value="{{ t.id }}" data-name="{{ t.name }}" data-body="{{ t.body }}" data-def="{% if t.is_default %}1{% else %}0{% endif %}">{{ t.name }}{% if t.is_default %} (domyślna){% endif %}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label>Nazwa wersji (np. Standardowy, Pilne do podpisu, Poufne RODO)</label>
+          <input type="text" id="tplNameInput" name="template_name" placeholder="Wpisz nazwę wersji komunikatu..." required>
+        </div>
+      </div>
+      <label>Treść komunikatu (czytana przez Głos AI i wysyłana do adresata)</label>
+      <textarea id="ttsSampleText" name="template_body" rows="3" required>{% if templates %}{{ templates.0.body }}{% else %}Uwaga {odbiorca}. Nowy dokument {tytul} ({sprawa}) został umieszczony w przegródce {przegrodka}. Termin odbioru: {termin}.{% endif %}</textarea>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px;">
+        <label style="display:inline-flex;align-items:center;gap:6px;margin:0;cursor:pointer;">
+          <input type="checkbox" id="tplDefCheck" name="template_default" style="width:auto;"> Ustaw jako domyślną
+        </label>
+        <button type="submit" class="btn btn-green"> Zapisz wersję komunikatu</button>
+        <button type="button" class="btn btn-amber" onclick="previewVoice()"> Odsłuchaj tę wersję głosem AI</button>
+      </div>
+    </form>
+  </div>
+
+
   <!-- KARTA 4: KANAŁY ODBIORCÓW -->
   <div class="card">
     <h2><span> Preferowane kanały i dane kontaktowe adresatów</span></h2>
@@ -193,7 +227,7 @@
       <input type="hidden" name="action" value="save_recipients">
       <table>
         <thead>
-          <tr><th>Adresat</th><th>Preferowany kanał</th><th>E-mail</th><th>Telegram Chat ID</th><th>Numer WhatsApp</th></tr>
+          <tr><th>Adresat</th><th>Preferowany kanał</th><th>Wersja komunikatu</th><th>E-mail</th><th>Telegram Chat ID</th><th>Numer WhatsApp</th></tr>
         </thead>
         <tbody>
           {% for r in recipients %}
@@ -212,7 +246,15 @@
             <td><input type="text" name="wa_{{ r.id }}" value="{{ r.whatsapp_number }}" placeholder="+48..."></td>
           </tr>
           {% empty %}
-          <tr><td colspan="5">Brak adresatów w bazie danych.</td></tr>
+          <tr><td colspan="5">Brak adresatów w bazie danych.</td><td>
+              <select name="tpl_{{ r.id }}">
+                <option value="">-- Domyślna --</option>
+                {% for t in templates %}
+                <option value="{{ t.id }}" {% if r.notification_template_id == t.id %}selected{% endif %}>{{ t.name }}</option>
+                {% endfor %}
+              </select>
+            </td>
+          </tr>
           {% endfor %}
         </tbody>
       </table>

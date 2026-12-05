@@ -1,95 +1,101 @@
-# 📦 OmniPost - Smart Shelf z AI
+﻿#  OmniPost & SmartShelf AI  Inteligentna Półka Biurowa i Wielokanałowy System Powiadomień
 
-Kompletny system inteligentnej półki (Smart Shelf) z wykorzystaniem AI do wykrywania przesyłek (YOLO), symulacji połączeń głosowych oraz Live AI Terminalu. Projekt jest w pełni skonteneryzowany i gotowy do uruchomienia w środowisku lokalnym.
-
-## 🚀 Wymagania wstępne
-
-Przed rozpoczęciem upewnij się, że masz zainstalowane:
-- **Docker Desktop** z włączonym backendem WSL 2 (Windows) lub Docker Engine (Linux/macOS)
-  - Pobierz: https://www.docker.com/products/docker-desktop/
-- **Git** (do klonowania repozytorium)
-  - Pobierz: https://git-scm.com/downloads
+Kompletny system inteligentnej półki biurowej (**SmartShelf AI**) łączący wizyjny monitoring przegródek z automatyczną, dwukierunkową komunikacją wielokanałową (**E-mail SMTP/IMAP, Telegram, WhatsApp**), syntezatorem **Głosu AI (TTS)**, **Stanowiskiem Urzędnika**, samodzielną aplikacją desktopową dla Windows (**`OmniPost_Pracownik.exe`**) oraz **Furtką Diagnostyczną Technika**.
 
 ---
 
-## ⚡ Instalacja i uruchomienie (krok po kroku)
+##  Wymagania wstępne
+
+* **Docker Desktop** z włączonym backendem WSL 2 (Windows) lub Docker Engine (Linux/macOS)
+* **Git** (do klonowania repozytorium)
+* *(Opcjonalnie, tylko do budowy lokalnego pliku `.exe` na Windows)*: **Python 3.10+**
+
+---
+
+##  Instalacja i uruchomienie (krok po kroku)
 
 ### Krok 1: Sklonuj repozytorium
-
-Otwórz terminal (PowerShell, CMD lub bash) i wykonaj:
-
 ```bash
 git clone -b feature/omnipost-portal https://github.com/Jakub317/Projekt-AI.git
 cd Projekt-AI
+```
 
-Krok 2: Utwórz plik konfiguracyjny .env
+### Krok 2: Utwórz plik konfiguracyjny `.env` (UTF-8)
+```powershell
+Copy-Item .env.example .env
+```
 
-Projekt wymaga pliku .env z zmiennymi środowiskowymi. W repozytorium znajduje się plik .env.example z bezpiecznymi wartościami domyślnymi.
+### Krok 3: Zbuduj i uruchom kontenery
+```bash
+docker compose up -d --build
+```
+System automatycznie zbuduje obraz Django, uruchomi bazę danych MariaDB, wykona migracje i wystartuje serwer pod adresem **`http://localhost:8000/omnipost-portal/office/cockpit/`**.
 
-Windows PowerShell:
-powershell
+---
 
-1. copy .env.example .env
+##  Główne moduły i adresy w portalu
 
-(To polecenie automatycznie tworzy i zapisuje plik .env. Nie musisz go tworzyć ręcznie!). Plik należy zapisac z ustawieniem encoding utf8 (inne dają błedy)
+| Moduł | Adres URL | Przeznaczenie |
+| :--- | :--- | :--- |
+| ** Pulpit Operatora** | `/omnipost-portal/office/cockpit/` | Podgląd kamery na żywo, kalibracja regałów, wycinanie stref przegródek i zapis klatki bazowej. |
+| ** Stanowisko Urzędnika** | `/omnipost-portal/office/staff-desk/` | Rejestracja dokumentów z opisem i terminem odbioru, sygnalizacja świetlna na żywo oraz podgląd korespondencji. |
+| ** Komunikacja & Głos AI** | `/omnipost-portal/office/comm-settings/` | Konfiguracja SMTP/IMAP, Telegrama, WhatsAppa, lektora AI (próbka głosu, szybkość, głośność) oraz kanałów odbiorców. |
+| ** Check-in Technika** | `/omnipost-portal/office/tech-check/` | Furtka diagnostyczna: audyt bazy danych, świeżości klatek kamery, kodów HTTP wszystkich widoków/API oraz logów. |
+| ** Pobierz program `.exe`** | `/omnipost-portal/office/download/staff-client/` | Pobranie przenośnego asystenta biura **`OmniPost_Pracownik.exe`** na komputery pracowników w sieci lokalnej. |
+| ** Kamera / Symulator** | `/omnipost-portal/office/mobile-cam/` | Strumieniowanie obrazu z telefonu lub kamery stanowiskowej do silnika wizyjnego. |
 
-Krok 3: Zbuduj i uruchom kontenery
-bash
+---
 
-1. docker compose up -d --build
+##  Sygnalizacja świetlna i cykl życia dokumentu
 
-System automatycznie:
-Zbuduje obraz Docker z aplikacją Django
-Uruchomi bazę danych MariaDB
-Poczeka, aż baza przejdzie test healthcheck
-Uruchomi aplikację Django
-Krok 4: Zainicjuj bazę danych
-Utwórz tabele w bazie danych:
+Każdy dokument zarejestrowany na **Stanowisku Urzędnika** lub w aplikacji desktopowej przechodzi automatyczny cykl kontrolowany przez kamerę AI i system powiadomień:
 
-1. docker compose exec web python manage.py migrate
+1. ** Żółte światło (`registered` / `notified`)**  Urzędnik zarejestrował dokument i wysłał powiadomienie do adresata; system oczekuje na potwierdzenie fizycznej obecności pisma przez kamerę.
+2. ** Zielone światło (`confirmed_on_shelf`)**  Kamera AI wykryła nowy obiekt w przegródce adresata i automatycznie potwierdziła umieszczenie dokumentu na półce.
+3. ** Fioletowe światło (`replied`)**  Adresat odpowiedział na powiadomienie (przez E-mail, Telegram lub WhatsApp z zachowaniem identyfikatora sprawy `[OMNIPOST #ID]`).
+4. ** Niebieskie światło (`picked_up`)**  Dokument został odebrany z półki (wykryte automatycznie przez kamerę po opróżnieniu przegródki lub zatwierdzone przyciskiem przez urzędnika).
 
-Krok 5: Utwórz konto administratora
+---
 
-1. docker compose exec web python manage.py createsuperuser
+##  Wielokanałowa Komunikacja i Głos AI (TTS)
 
-Postępuj zgodnie z instrukcjami w terminalu (podaj login, e-mail i hasło).
+* **Poczta E-mail (SMTP + IMAP):** Automatyczna wysyłka powiadomień oraz cykliczny lub ręczny odbiór odpowiedzi zwrotnych (`UNSEEN`) dopasowywanych po znaczniku `[OMNIPOST #ID]`.
+* **Telegram Bot API:** Wysyłka wiadomości przez `sendMessage` oraz odbiór odpowiedzi przez polling `getUpdates` lub webhook `/omnipost-portal/office/api/comm/webhook/telegram/`.
+* **WhatsApp Business Cloud API:** Wysyłka komunikatów oraz odbiór odpowiedzi przez webhook `/omnipost-portal/office/api/comm/webhook/whatsapp/`.
+* **Głos AI (TTS):** Obsługa silników **Microsoft Edge Neural TTS** (`pl-PL-ZofiaNeural`, `pl-PL-MarekNeural`), **OpenAI TTS** oraz lokalnego syntezatora **Windows SAPI5 (Offline)** z regulacją tempa (`0.5x2.0x`) i głośności (`0100%`).
 
-⚠️ BARDZO WAŻNY PIERWSZY KROK (przed wejściem na stronę)
+---
 
-Aby widok główny załadował się poprawnie i uniknąć błędów, musisz dodać dane testowe:
+##  Aplikacja desktopowa dla pracowników (`staff_client/`)
 
-Wejdź do panelu admina: http://localhost:8000/admin/
-Zaloguj się utworzonym kontem administratora.
-Przejdź do sekcji Office -> Shelfs i kliknij Add.
-Nadaj nazwę (np. "Półka Testowa") i wgraj dowolne zdjęcie w pole Photo.
-Kliknij Save.
-Bez tego aplikacja nie będzie miała danych do wyświetlenia w widoku "Przed/Po" i pojawi się błąd.
-🌐 Dostęp do aplikacji
+Lekki program okienkowy dla systemu Windows działający w zasobniku systemowym (System Tray), komunikujący się z serwerem głównym przez REST API (`/omnipost-portal/office/api/staff/...`):
 
-Panel Office (Live AI Terminal): http://localhost:8000/omnipost-portal/office/
-Panel Administratora: http://localhost:8000/admin/
+* **Budowa pliku `.exe` (jednorazowo na Windows):**
+  ```powershell
+  powershell -ExecutionPolicy Bypass -File staff_client\build_exe.ps1
+  ```
+* Gotowy plik **`OmniPost_Pracownik.exe`** można dystrybuować bezpośrednio z portalu WWW poprzez przycisk ** Pobierz .exe** lub skopiować na komputery pracowników w sieci LAN (adres serwera ustawia się w zakładce *Ustawienia łączności i dźwięku*).
 
-🛠️ Przydatne komendy
+---
 
-# Zatrzymanie aplikacji (zachowuje dane w bazie)
-docker compose down
+##  Dostępność WCAG AA/AAA i wbudowany samouczek
 
-# Uruchomienie ponownie (bez przebudowy)
-docker compose up -d
+* **5 motywów kolorystycznych:** ** Nocny**, ** Dzienny**, ** Hawajski**, ** Afrykański** oraz ** Wysoki Kontrast (WCAG AAA)**  przełączane w nagłówku każdej strony oraz w aplikacji `.exe`.
+* **Skalowanie typografii:** Przyciski **`A-` / `A` / `A+`** w górnym pasku nawigacji.
+* **Kontekstowa pomoc:** Przycisk ** Co mam zrobić?** wyświetla instrukcję krok po kroku dopasowaną do bieżącej zakładki wraz z odczytem głosowym AI.
 
-# Podgląd logów w czasie rzeczywistym (przydatne przy błędach)
-docker compose logs -f web
+---
 
-# Wejście do konsoli Django w kontenerze
-docker compose exec web python manage.py shell
+##  Furtka Technika i Diagnostyka (`Check-in`)
 
-🐛 Rozwiązywanie najczęstszych problemów
+* **Panel WWW:** `/omnipost-portal/office/tech-check/` (oraz eksport JSON: `/omnipost-portal/office/api/tech-check/`).
+* **Szybki check-in z terminala:**
+  ```powershell
+  docker exec omnipost_web python manage.py shell -c "from office.tech_diag import run_full_diagnostics; import pprint; pprint.pprint(run_full_diagnostics()['summary'])"
+  ```
 
-Kontener web się restartuje:
+---
 
-Sprawdź przyczynę w logach: docker compose logs web --tail=50. Najczęstszą przyczyną jest brak pliku .env lub literówka w jego nazwie.
-Błąd IndexError na stronie /office/:
-Zapomniałeś wykonać "BARDZO WAŻNY PIERWSZY KROK". Dodaj Półkę (Shelf) ze zdjęciem w panelu admina.
-Port 8000 jest zajęty:
-Zmień port w pliku docker-compose.yml (np. na "8001:8000") i uruchom ponownie: docker compose down && docker compose up -d.
+##  Kierunek dalszego rozwoju (koncepcja)
 
+* **Stereoskopowy monitoring 3D (Dual-Camera / RGB-D):** Rozszerzenie detekcji 2D o pomiar wysokości stosu dokumentów w milimetrach nad dnem przegródki, eliminację fałszywych alarmów od cieni oraz detekcję przesłoniętych przesyłek.

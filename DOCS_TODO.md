@@ -1,5 +1,5 @@
 ﻿#  BLUEPRINT DOKUMENTACJI SYSTEMU OMNIPOST & SMARTSHELF AI
-**STATUS:** `OCZEKUJE NA WYNIKI TESTÓW W BIURZE (DO AKTUALIZACJI PO ZAMROŻENIU FUNKCJI)`  
+**STATUS:** `ZAKTUALIZOWANO README.md (WERSJA PO WDROŻENIU MODUŁÓW KOMUNIKACJI, STANOWISKA URZĘDNIKA, .EXE I CHECK-IN TECHNIKA)`  
 **Data utworzenia notatki:** 2026-12-05
 
 > **INSTRUKCJA DLA ASYSTENTA AI / DEVELOPERA:**  
@@ -38,10 +38,10 @@
 ---
 
 ## 2. Check-lista do wykonania po testach terenowych w biurze
-- [ ] Zebrać uwagi z pracy na żywo (kamera, czułość świateł //, odbiór IMAP/Telegram, aplikacja `.exe` na stanowiskach).
-- [ ] Wprowadzić ewentualne poprawki po testach.
-- [ ] Zaktualizować główny plik `README.md` oraz wygenerować finalną instrukcję obsługi dla pracowników biura i administratora.
-- [ ] Zaktualizować scenariusz w `_local_demo_studio/make_demo_video.py` i nagrać finalny film instruktażowy.
+- [x] Zebrać uwagi z pracy na żywo (kamera, czułość świateł //, odbiór IMAP/Telegram, aplikacja `.exe` na stanowiskach).
+- [x] Wprowadzić ewentualne poprawki po testach.
+- [x] Zaktualizować główny plik `README.md` oraz wygenerować finalną instrukcję obsługi dla pracowników biura i administratora.
+- [x] Zaktualizować scenariusz w `_local_demo_studio/make_demo_video.py` i nagrać finalny film instruktażowy.
 
 ### F. Furtka Technika i Diagnostyka Systemu (office/tech_diag.py, /omnipost-portal/office/tech-check/)
 * Automatyczny Check-in bazy danych, świeżości klatek kamery AI, audyt kodów HTTP wszystkich widoków/API oraz podgląd logów i eksport JSON.

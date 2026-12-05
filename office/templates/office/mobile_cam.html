@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="pl">
 <head>
 <meta charset="UTF-8">
@@ -19,25 +19,24 @@
   .thumbs img { width: 64px; height: 48px; object-fit: cover; border-radius: 6px; border: 2px solid transparent; cursor: pointer; }
   .thumbs img.active { border-color: #38bdf8; }
 </style>
-
 <link rel="stylesheet" href="/static/office/omnipost_theme.css">
 <script src="/static/office/omnipost_theme.js"></script>
 </head>
 <body>
-  <h1> OmniPost AI  Kamera / Symulator Zdj??</h1>
+  <h1> OmniPost AI  Kamera / Symulator Zdjęć</h1>
   <video id="camVideo" autoplay playsinline muted style="display:none;"></video>
-  <img id="simPreview" class="preview" alt="Podgl?d symulatora" style="display:none;" />
+  <img id="simPreview" class="preview" alt="Podgląd symulatora" style="display:none;" />
   <div class="controls">
     <select id="shelfSelect">
-      {% for s in shelves %}<option value="{{ s.id }}">Rega?: {{ s.name }}</option>{% endfor %}
+      {% for s in shelves %}<option value="{{ s.id }}">Regał: {{ s.name }}</option>{% endfor %}
     </select>
-    <button id="btnStart"> U?yj aparatu na ?ywo</button>
-    <label style="font-size:13px; color:#94a3b8; margin-top:4px;">Lub wybierz zdj?cia rega?u z galerii (tryb symulacji na ?ywo):</label>
+    <button id="btnStart"> Użyj aparatu na żywo</button>
+    <label style="font-size:13px; color:#94a3b8; margin-top:4px;">Lub wybierz zdjęcia regału z galerii (tryb symulacji na żywo):</label>
     <input type="file" id="galleryInput" accept="image/*" multiple />
     <div class="thumbs" id="thumbsBox"></div>
-    <button id="btnSim" class="blue" style="display:none;"> Strumieniuj wybrane zdj?cie jako kamer?</button>
+    <button id="btnSim" class="blue" style="display:none;"> Strumieniuj wybrane zdjęcie jako kamerę</button>
   </div>
-  <div class="status-box" id="statusBox">Gotowy. W??cz aparat lub wybierz zdj?cie z galerii.</div>
+  <div class="status-box" id="statusBox">Gotowy. Włącz aparat lub wybierz zdjęcie z galerii.</div>
 <script>
 const video = document.getElementById("camVideo");
 const simPreview = document.getElementById("simPreview");
@@ -51,8 +50,8 @@ let stream = null, timer = null, simImages = [], activeIdx = 0;
 function stopAll() {
   if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
   if (timer) { clearInterval(timer); timer = null; }
-  btn.innerText = " U?yj aparatu na ?ywo"; btn.className = "";
-  btnSim.innerText = " Strumieniuj wybrane zdj?cie jako kamer?"; btnSim.className = "blue";
+  btn.innerText = " Użyj aparatu na żywo"; btn.className = "";
+  btnSim.innerText = " Strumieniuj wybrane zdjęcie jako kamerę"; btnSim.className = "blue";
 }
 
 function sendCanvasFrame(canvas) {
@@ -63,8 +62,8 @@ function sendCanvasFrame(canvas) {
     fd.append("fast", "1");
     try {
       const res = await fetch(`/omnipost-portal/office/api/cockpit/${shelfId}/tick/`, { method: "POST", body: fd });
-      if (res.ok) statusBox.innerHTML = " Klatka wys?ana (" + new Date().toLocaleTimeString() + ")  tryb lekki 800px";
-    } catch (e) { statusBox.innerHTML = "B??d sieci: " + e.message; }
+      if (res.ok) statusBox.innerHTML = " Klatka wysłana (" + new Date().toLocaleTimeString() + ")  tryb lekki 800px";
+    } catch (e) { statusBox.innerHTML = " Błąd sieci: " + e.message; }
   }, "image/jpeg", 0.72);
 }
 
@@ -83,7 +82,7 @@ btn.onclick = async () => {
       c.getContext("2d").drawImage(video, 0, 0, c.width, c.height);
       sendCanvasFrame(c);
     }, 1800);
-  } catch (e) { statusBox.innerHTML = "Brak dost?pu do aparatu: " + e.message; }
+  } catch (e) { statusBox.innerHTML = " Brak dostępu do aparatu: " + e.message; }
 };
 
 galleryInput.onchange = () => {
@@ -109,7 +108,7 @@ btnSim.onclick = () => {
   if (timer && !stream) { stopAll(); statusBox.innerText = "Zatrzymano symulator."; return; }
   if (!simImages.length) return;
   stopAll();
-  btnSim.innerText = " Zatrzymaj strumie? zdj?cia"; btnSim.className = "stop";
+  btnSim.innerText = " Zatrzymaj strumień zdjęcia"; btnSim.className = "stop";
   const c = document.createElement("canvas");
   const pushOnce = () => {
     const im = simImages[activeIdx] || simImages[0];

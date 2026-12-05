@@ -3,265 +3,54 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>OmniPost &amp; SmartShelf AI  Inteligentna Półka Biurowa</title>
+<title>OmniPost &amp; SmartShelf AI</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    background: linear-gradient(180deg, #f8fafc 0%, #eef2f6 100%);
-    color: #0f172a;
-    font-family: "Segoe UI", Roboto, system-ui, -apple-system, sans-serif;
-    line-height: 1.6;
-  }
-  .topbar {
-    background: #ffffff;
-    border-bottom: 1px solid #e2e8f0;
-    position: sticky; top: 0; z-index: 50;
-  }
-  .topbar-inner {
-    max-width: 1200px; margin: 0 auto; padding: 16px 28px;
-    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
-  }
-  .brand {
-    display: flex; align-items: center; gap: 12px; text-decoration: none;
-    color: #0f172a; font-size: 1.3rem; font-weight: 800; letter-spacing: -0.02em;
-  }
-  .brand-sub { font-size: 0.78rem; font-weight: 500; color: #64748b; display: block; }
-  .nav-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-  .btn {
-    padding: 10px 18px; border-radius: 10px; font-size: 0.9rem; font-weight: 600;
-    text-decoration: none; display: inline-flex; align-items: center; gap: 8px;
-    transition: all 0.18s ease;
-  }
-  .btn-outline { background: #ffffff; color: #1e293b; border: 1px solid #cbd5e1; }
-  .btn-outline:hover { background: #f1f5f9; border-color: #94a3b8; }
-  .btn-blue { background: #1d4ed8; color: #ffffff; box-shadow: 0 4px 14px rgba(29, 78, 216, 0.22); }
-  .btn-blue:hover { background: #1e40af; transform: translateY(-1px); }
-  .btn-green { background: #15803d; color: #ffffff; box-shadow: 0 4px 14px rgba(21, 128, 61, 0.2); }
-  .btn-green:hover { background: #166534; transform: translateY(-1px); }
-
-  .hero {
-    max-width: 1200px; margin: 0 auto; padding: 54px 28px 48px;
-    display: grid; grid-template-columns: 1.12fr 0.88fr; gap: 44px; align-items: center;
-  }
-  @media (max-width: 920px) { .hero { grid-template-columns: 1fr; padding-top: 32px; } }
-  .pill {
-    display: inline-flex; align-items: center; gap: 8px;
-    background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe;
-    padding: 6px 14px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; margin-bottom: 18px;
-  }
-  .dot-live { width: 8px; height: 8px; border-radius: 50%; background: #16a34a; }
-  h1 { font-size: 2.75rem; font-weight: 800; line-height: 1.15; letter-spacing: -0.025em; color: #0f172a; margin-bottom: 18px; }
+  body { min-height: 100vh; display: flex; flex-direction: column; background: linear-gradient(160deg, #f8fafc 0%, #e2e8f0 100%); color: #0f172a; font-family: "Segoe UI", system-ui, sans-serif; }
+  header { max-width: 1120px; width: 100%; margin: 0 auto; padding: 20px 28px; display: flex; justify-content: space-between; align-items: center; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.2rem; color: #0f172a; text-decoration: none; }
+  .top-link { font-size: 0.88rem; font-weight: 600; color: #475569; text-decoration: none; padding: 7px 14px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; }
+  main { flex: 1; max-width: 1120px; width: 100%; margin: 0 auto; padding: 24px 28px 40px; display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 48px; align-items: center; }
+  @media (max-width: 880px) { main { grid-template-columns: 1fr; gap: 28px; } }
+  .tag { display: inline-block; background: #e0f2fe; color: #0369a1; font-size: 0.78rem; font-weight: 700; padding: 5px 12px; border-radius: 999px; margin-bottom: 16px; }
+  h1 { font-size: 2.6rem; font-weight: 800; line-height: 1.15; margin-bottom: 16px; }
   h1 span { color: #1d4ed8; }
-  .lead { font-size: 1.08rem; color: #475569; margin-bottom: 28px; max-width: 600px; }
-  .hero-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 32px; }
-  .metrics {
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;
-    border-top: 1px solid #cbd5e1; padding-top: 20px;
-  }
-  .metric-num { font-size: 1.35rem; font-weight: 800; color: #0f172a; }
-  .metric-txt { font-size: 0.8rem; color: #64748b; }
-
-  .mockup {
-    background: #ffffff; border: 1px solid #cbd5e1; border-radius: 20px;
-    padding: 22px; box-shadow: 0 20px 45px rgba(15, 23, 42, 0.08);
-  }
-  .mockup-top {
-    display: flex; justify-content: space-between; align-items: center;
-    padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid #e2e8f0;
-    font-size: 0.82rem; font-weight: 700; color: #334155;
-  }
-  .semafor-pill {
-    display: inline-flex; align-items: center; gap: 6px;
-    background: #f1f5f9; border: 1px solid #cbd5e1; padding: 4px 10px; border-radius: 999px;
-  }
-  .bulb { width: 11px; height: 11px; border-radius: 50%; }
-  .shelf-view {
-    background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px;
-    padding: 16px; display: flex; flex-direction: column; gap: 12px;
-  }
-  .slot-row {
-    background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px;
-    padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px;
-  }
-  .badge-st { font-size: 0.75rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
-  .st-g { background: #dcfce7; color: #166534; }
-  .st-p { background: #f3e8ff; color: #6b21a8; }
-  .st-b { background: #e0f2fe; color: #075985; }
-  .voice-note {
-    margin-top: 14px; background: #eff6ff; border: 1px solid #bfdbfe;
-    color: #1e3a8a; padding: 10px 14px; border-radius: 10px; font-size: 0.84rem; font-weight: 500;
-  }
-
-  .section { max-width: 1200px; margin: 0 auto; padding: 24px 28px 68px; }
-  .section-title { font-size: 1.55rem; font-weight: 800; color: #0f172a; margin-bottom: 8px; }
-  .section-sub { color: #64748b; margin-bottom: 26px; font-size: 0.98rem; }
-  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
-  @media (max-width: 900px) { .grid3 { grid-template-columns: 1fr; } }
-  .fcard {
-    background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px;
-    padding: 24px; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
-  }
-  .fcard-icon {
-    width: 42px; height: 42px; border-radius: 10px; background: #eff6ff; color: #1d4ed8;
-    display: flex; align-items: center; justify-content: center; font-size: 1.25rem; margin-bottom: 14px;
-  }
-  .fcard h3 { font-size: 1.08rem; font-weight: 700; color: #0f172a; margin-bottom: 8px; }
-  .fcard p { font-size: 0.9rem; color: #475569; }
-  footer {
-    background: #ffffff; border-top: 1px solid #e2e8f0;
-    padding: 22px 28px; text-align: center; color: #64748b; font-size: 0.85rem;
-  }
+  .sub { font-size: 1.05rem; color: #475569; line-height: 1.6; margin-bottom: 28px; max-width: 500px; }
+  .cta-row { display: flex; flex-wrap: wrap; gap: 12px; }
+  .btn { padding: 11px 20px; border-radius: 10px; font-size: 0.92rem; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; transition: 0.18s; }
+  .btn-main { background: #1d4ed8; color: #fff; box-shadow: 0 6px 18px rgba(29,78,216,0.22); }
+  .btn-sec { background: #fff; color: #0f172a; border: 1.5px solid #cbd5e1; }
+  .stage-card { background: #ffffff; border: 1px solid #cbd5e1; border-radius: 22px; padding: 24px; box-shadow: 0 22px 50px rgba(15,23,42,0.09); }
+  .stage-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+  .semafor { display: inline-flex; gap: 8px; background: #0f172a; padding: 6px 12px; border-radius: 999px; }
+  .bulb { width: 13px; height: 13px; border-radius: 50%; opacity: 0.22; transition: all 0.35s ease; }
+  .bulb.on { opacity: 1; transform: scale(1.22); }
+  .b-y { background: #facc15; } .b-y.on { box-shadow: 0 0 12px #facc15; }
+  .b-g { background: #22c55e; } .b-g.on { box-shadow: 0 0 12px #22c55e; }
+  .b-p { background: #c084fc; } .b-p.on { box-shadow: 0 0 12px #c084fc; }
+  .b-b { background: #38bdf8; } .b-b.on { box-shadow: 0 0 12px #38bdf8; }
+  .shelf-box { background: #f8fafc; border: 1.5px dashed #cbd5e1; border-radius: 14px; padding: 18px; position: relative; min-height: 150px; display: flex; flex-direction: column; justify-content: center; }
+  .scan-line { position: absolute; left: 10px; right: 10px; height: 2px; background: linear-gradient(90deg, transparent, #22c55e, transparent); animation: scanMove 2.6s ease-in-out infinite; }
+  @keyframes scanMove { 0%,100% { top: 14px; } 50% { top: calc(100% - 14px); } }
+  .doc-pill { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px 16px; }
+  .step-badge { display: inline-block; font-size: 0.78rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; margin-bottom: 6px; }
+  .voice-bar { margin-top: 14px; background: #eff6ff; color: #1e3a8a; border-radius: 10px; padding: 10px 14px; font-size: 0.85rem; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  footer { max-width: 1120px; width: 100%; margin: 0 auto; padding: 18px 28px 26px; border-top: 1px solid #cbd5e1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; font-size: 0.85rem; color: #475569; }
 </style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <a href="/" class="brand">
-        <svg width="36" height="36" viewBox="0 0 42 42" fill="none" aria-hidden="true">
-          <rect x="2" y="2" width="38" height="38" rx="10" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="2.2"/>
-          <path d="M10 15L21 23L32 15" stroke="#1D4ED8" stroke-width="2.4" stroke-linecap="round"/>
-          <rect x="10" y="13" width="22" height="16" rx="3" stroke="#0F172A" stroke-width="2"/>
-          <circle cx="31" cy="12" r="4" fill="#16A34A"/>
-        </svg>
-        <div>
-          OmniPost &amp; SmartShelf AI
-          <span class="brand-sub">Inteligentny System Obiegu Korespondencji Biurowej</span>
-        </div>
-      </a>
-      <nav class="nav-actions" aria-label="Główne przejścia">
-        <a href="/omnipost-portal/office/staff-desk/" class="btn btn-blue">Stanowisko Urzędnika</a>
-        <a href="/omnipost-portal/office/cockpit/" class="btn btn-outline">Pulpit Operatora</a>
-        <a href="/omnipost-portal/office/comm-settings/" class="btn btn-outline">Komunikacja &amp; Głos AI</a>
-        <a href="/omnipost-portal/office/download/staff-client/" class="btn btn-green">Pobierz aplikację (.exe)</a>
-      </nav>
-    </div>
-  </header>
-
-  <main>
-    <section class="hero">
-      <div>
-        <div class="pill"><span class="dot-live"></span> WIZJA KOMPUTEROWA AI  SEMAFOR STATUSÓW  GŁOS AI</div>
-        <h1>Zwykły regał biurowy zmieniony w <span>inteligentny punkt odbioru</span>.</h1>
-        <p class="lead">
-          OmniPost &amp; SmartShelf AI monitoruje przegródki jedną kamerą, automatycznie potwierdza włożenie i odbiór pism na 4-komorowym semaforze, wysyła powiadomienia przez E-mail, Telegram lub WhatsApp i wspiera pracowników lektorem AI oraz aplikacją desktopową.
-        </p>
-        <div class="hero-cta">
-          <a href="/omnipost-portal/office/cockpit/" class="btn btn-blue">Otwórz Pulpit Operatora</a>
-          <a href="/omnipost-portal/office/staff-desk/" class="btn btn-green">Przejdź do Stanowiska Urzędnika</a>
-          <a href="/omnipost-portal/office/mobile-cam/" class="btn btn-outline" target="_blank">Podgląd Kamery / Symulator</a>
-        </div>
-        <div class="metrics">
-          <div><div class="metric-num">4 stany</div><div class="metric-txt">Semafor:  Wysłano   Na półce   Odpowiedź   Odebrane</div></div>
-          <div><div class="metric-num">3 kanały</div><div class="metric-txt">Dwukierunkowa poczta SMTP/IMAP, Telegram i WhatsApp</div></div>
-          <div><div class="metric-num">WCAG AAA</div><div class="metric-txt">5 motywów ekranu, skalowanie tekstu i aplikacja Windows</div></div>
-        </div>
-      </div>
-
-      <div class="mockup" aria-label="Podgląd działania systemu">
-        <div class="mockup-top">
-          <span>Podgląd stanowiska  Regał Główny</span>
-          <span class="semafor-pill" title="4-komorowy semafor statusu">
-            <span class="bulb" style="background:#eab308;"></span>
-            <span class="bulb" style="background:#16a34a;box-shadow:0 0 8px #16a34a;"></span>
-            <span class="bulb" style="background:#9333ea;"></span>
-            <span class="bulb" style="background:#0284c7;"></span>
-          </span>
-        </div>
-        <div class="shelf-view">
-          <div class="slot-row">
-            <div>
-              <strong>[OMNIPOST #1] Decyzja nr 45/2026</strong>
-              <div style="font-size:0.82rem;color:#64748b;">Slot #1  Księgowość  Termin: 15:30</div>
-            </div>
-            <span class="badge-st st-g"> Kamera potwierdziła</span>
-          </div>
-          <div class="slot-row">
-            <div>
-              <strong>[OMNIPOST #2] Umowa do podpisu</strong>
-              <div style="font-size:0.82rem;color:#64748b;">Slot #2  Jan Kowalski  Odpowiedź: Odbiorę o 14:00</div>
-            </div>
-            <span class="badge-st st-p"> Odpowiedź adresata</span>
-          </div>
-          <div class="slot-row">
-            <div>
-              <strong>[OMNIPOST #3] Faktura korygująca</strong>
-              <div style="font-size:0.82rem;color:#64748b;">Slot #3  Dział Kadr  Odebrano z przegródki</div>
-            </div>
-            <span class="badge-st st-b"> Odebrane</span>
-          </div>
-        </div>
-        <div class="voice-note">
-           <strong>Komunikat Głosu AI:</strong> Zielone światło. Kamera potwierdziła dokument Decyzja nr 45/2026 w przegródce Księgowość.
-        </div>
-      </div>
-    </section>
-
-    <section class="section">
-      <h2 class="section-title">Kluczowe możliwości systemu</h2>
-      <p class="section-sub">Kompletne narzędzie do obsługi korespondencji fizycznej i cyfrowej w biurze, urzędzie lub sekretariacie.</p>
-      <div class="grid3">
-        <div class="fcard">
-          <div class="fcard-icon"></div>
-          <h3>Stanowisko Urzędnika i Semafor</h3>
-          <p>Rejestracja pism z opisem i terminem odbioru. 4-komorowy semafor na żywo pokazuje wysłanie (), potwierdzenie przez kamerę (), odpowiedź adresata () oraz odbiór ().</p>
-        </div>
-        <div class="fcard">
-          <div class="fcard-icon"></div>
-          <h3>Wielokanałowa Komunikacja</h3>
-          <p>Automatyczne powiadomienia oraz odbiór odpowiedzi zwrotnych przez E-mail (SMTP/IMAP), Telegram Bot API i WhatsApp Cloud API ze śledzeniem po znaczniku [OMNIPOST #ID].</p>
-        </div>
-        <div class="fcard">
-          <div class="fcard-icon"></div>
-          <h3>Głos AI i Wbudowany Samouczek</h3>
-          <p>Polski syntezator mowy z regulacją szybkości i głośności ogłasza zdarzenia na półce, a przycisk Co mam zrobić? prowadzi pracownika krok po kroku.</p>
-        </div>
-        <div class="fcard">
-          <div class="fcard-icon"></div>
-          <h3>Aplikacja Windows (.exe)</h3>
-          <p>Lekki program działający w zasobniku systemowym Windows, pobierany jednym kliknięciem z portalu  umożliwia obsługę korespondencji z każdego stanowiska.</p>
-        </div>
-        <div class="fcard">
-          <div class="fcard-icon"></div>
-          <h3>Dostępność WCAG i 5 Motywów</h3>
-          <p>Przełącznik motywów w panelach roboczych (Dzienny, Nocny, Hawajski, Afrykański, Wysoki Kontrast) oraz skalowanie czcionki (A- / A / A+).</p>
-        </div>
-        <div class="fcard">
-          <div class="fcard-icon"></div>
-          <h3>Furtka Technika i Porządek Grecki</h3>
-          <p>Wbudowana diagnostyka (Check-in) kontroluje bazę danych, świeżość klatek kamery oraz kody HTTP, a tryb Porządku Greckiego wspiera skanowanie stert dokumentów.</p>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <footer>
-    OmniPost &amp; SmartShelf AI  Inteligentny System Obiegu Korespondencji Biurowej 
-    <a href="/omnipost-portal/office/tech-check/" style="color:#1d4ed8;text-decoration:none;font-weight:600;">Diagnostyka Technika</a>
-  </footer>
-</body>
-</html>
-<body>
   <header>
     <a href="/" class="brand">
-      <svg width="32" height="32" viewBox="0 0 42 42" fill="none" aria-hidden="true">
-        <rect x="2" y="2" width="38" height="38" rx="10" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="2.4"/>
-        <path d="M10 15L21 23L32 15" stroke="#1D4ED8" stroke-width="2.4" stroke-linecap="round"/>
-        <rect x="10" y="13" width="22" height="16" rx="3" stroke="#0F172A" stroke-width="2"/>
-        <circle cx="31" cy="12" r="4" fill="#16A34A"/>
-      </svg>
+      <svg width="32" height="32" viewBox="0 0 42 42" fill="none"><rect x="2" y="2" width="38" height="38" rx="10" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="2.4"/><path d="M10 15L21 23L32 15" stroke="#1D4ED8" stroke-width="2.4" stroke-linecap="round"/><rect x="10" y="13" width="22" height="16" rx="3" stroke="#0F172A" stroke-width="2"/><circle cx="31" cy="12" r="4" fill="#16A34A"/></svg>
       <span>OmniPost &amp; SmartShelf AI</span>
     </a>
     <a href="/omnipost-portal/office/tech-check/" class="top-link"> Check-in Technika</a>
   </header>
-
   <main>
     <div>
       <div class="tag">WIZJA AI  SEMAFOR STATUSÓW  GŁOS AI</div>
       <h1>Inteligentna półka biurowa z <span>automatycznym powiadamianiem</span>.</h1>
-      <p class="sub">
-        Kamera rozpoznaje dokumenty na regale, semafor pokazuje ich status na żywo, a system sam wysyła powiadomienia (E-mail, Telegram, WhatsApp) i czyta komunikaty głosem AI.
-      </p>
-
+      <p class="sub">Kamera rozpoznaje dokumenty na regale, semafor pokazuje ich status na żywo, a system sam wysyła powiadomienia (E-mail, Telegram, WhatsApp) i czyta komunikaty głosem AI.</p>
       <div class="cta-row">
         <a href="/omnipost-portal/office/staff-desk/" class="btn btn-main"> Stanowisko Urzędnika</a>
         <a href="/omnipost-portal/office/cockpit/" class="btn btn-sec"> Pulpit Operatora</a>
@@ -269,177 +58,36 @@
         <a href="/omnipost-portal/office/download/staff-client/" class="btn btn-sec"> Pobierz .exe</a>
       </div>
     </div>
-
-    <div class="stage-card" aria-label="Automatyczna animacja działania">
+    <div class="stage-card">
       <div class="stage-head">
         <strong style="font-size:0.88rem;color:#334155;">Regał Główny  Slot #1</strong>
-        <div class="semafor">
-          <span class="bulb b-y on" id="lY"></span>
-          <span class="bulb b-g" id="lG"></span>
-          <span class="bulb b-p" id="lP"></span>
-          <span class="bulb b-b" id="lB"></span>
-        </div>
+        <div class="semafor"><span class="bulb b-y on" id="lY"></span><span class="bulb b-g" id="lG"></span><span class="bulb b-p" id="lP"></span><span class="bulb b-b" id="lB"></span></div>
       </div>
-
       <div class="shelf-box">
         <div class="scan-line"></div>
         <div class="doc-pill">
-          <span class="step-badge" id="stepBadge" style="background:#fef9c3;color:#854d0e;">1. Zarejestrowano dokument</span>
-          <div style="font-weight:700;font-size:0.98rem;" id="stepTitle">[OMNIPOST #1] Decyzja nr 45/2026</div>
-          <div style="font-size:0.84rem;color:#64748b;margin-top:2px;" id="stepDesc">Wysłano powiadomienie do adresata  oczekiwanie na skan kamery</div>
+          <span class="step-badge" id="stepBadge" style="background:#fef9c3;color:#854d0e;">1. Wysłano powiadomienie</span>
+          <div style="font-weight:700;font-size:0.98rem;">[OMNIPOST #1] Decyzja nr 45/2026</div>
+          <div style="font-size:0.84rem;color:#64748b;margin-top:2px;" id="stepDesc">Wiadomość [OMNIPOST #1] dotarła do adresata  oczekiwanie na skan</div>
         </div>
       </div>
-
-      <div class="voice-bar">
-        <span></span>
-        <span id="voiceTxt">Asystent AI: Zarejestrowano pismo. Połóż dokument w przegródce.</span>
-      </div>
+      <div class="voice-bar"><span></span><span id="voiceTxt">Asystent AI: Zarejestrowano pismo. Oczekiwanie na potwierdzenie kamery.</span></div>
     </div>
   </main>
-
-  <footer>
-    <span> Detekcja wizyjna 24/7</span>
-    <span> Dwukierunkowy E-mail, Telegram i WhatsApp</span>
-    <span> Aplikacja Windows + Lektor AI</span>
-  </footer>
-
+  <footer><span> Detekcja wizyjna 24/7</span><span> Dwukierunkowy E-mail, Telegram i WhatsApp</span><span> Aplikacja Windows + Lektor AI</span></footer>
 <script>
 const frames = [
-  {
-    lamp: 'lY', bg: '#fef9c3', fg: '#854d0e',
-    badge: '1. Wysłano powiadomienie',
-    desc: 'Wiadomość [OMNIPOST #1] dotarła do adresata  oczekiwanie na skan',
-    voice: 'Asystent AI: Zarejestrowano pismo. Oczekiwanie na potwierdzenie kamery.'
-  },
-  {
-    lamp: 'lG', bg: '#dcfce7', fg: '#166534',
-    badge: '2. Kamera potwierdziła na półce',
-    desc: 'Czujnik wizyjny wykrył dokument w przegródce Slot #1',
-    voice: 'Asystent AI: Zielone światło. Kamera potwierdziła dokument na półce.'
-  },
-  {
-    lamp: 'lP', bg: '#f3e8ff', fg: '#6b21a8',
-    badge: '3. Odpowiedź zwrotna adresata',
-    desc: 'Odebrano wiadomość: Dziękuję, będę po dokument za 10 minut.',
-    voice: 'Asystent AI: Nowa odpowiedź od adresata w sprawie numer 1.'
-  },
-  {
-    lamp: 'lB', bg: '#e0f2fe', fg: '#075985',
-    badge: '4. Dokument odebrany z półki',
-    desc: 'Przegródka pusta  sprawa zakończona automatycznie',
-    voice: 'Asystent AI: Niebieskie światło. Dokument został odebrany.'
-  }
+  {lamp:'lY', bg:'#fef9c3', fg:'#854d0e', badge:'1. Wysłano powiadomienie', desc:'Wiadomość [OMNIPOST #1] dotarła do adresata  oczekiwanie na skan', voice:'Asystent AI: Zarejestrowano pismo. Oczekiwanie na potwierdzenie kamery.'},
+  {lamp:'lG', bg:'#dcfce7', fg:'#166534', badge:'2. Kamera potwierdziła na półce', desc:'Czujnik wizyjny wykrył dokument w przegródce Slot #1', voice:'Asystent AI: Zielone światło. Kamera potwierdziła dokument na półce.'},
+  {lamp:'lP', bg:'#f3e8ff', fg:'#6b21a8', badge:'3. Odpowiedź zwrotna adresata', desc:'Odebrano wiadomość: Dziękuję, będę po dokument za 10 minut.', voice:'Asystent AI: Nowa odpowiedź od adresata w sprawie numer 1.'},
+  {lamp:'lB', bg:'#e0f2fe', fg:'#075985', badge:'4. Dokument odebrany z półki', desc:'Przegródka pusta  sprawa zakończona automatycznie', voice:'Asystent AI: Niebieskie światło. Dokument został odebrany.'}
 ];
 let idx = 0;
 setInterval(() => {
   idx = (idx + 1) % frames.length;
   const f = frames[idx];
   ['lY','lG','lP','lB'].forEach(id => document.getElementById(id).classList.toggle('on', id === f.lamp));
-  const b = document.getElementById('stepBadge');
-  b.textContent = f.badge; b.style.background = f.bg; b.style.color = f.fg;
-  document.getElementById('stepDesc').textContent = f.desc;
-  document.getElementById('voiceTxt').textContent = f.voice;
-}, 2800);
-</script>
-</body>
-</html>
-<body>
-  <header>
-    <a href="/" class="brand">
-      <svg width="32" height="32" viewBox="0 0 42 42" fill="none" aria-hidden="true">
-        <rect x="2" y="2" width="38" height="38" rx="10" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="2.4"/>
-        <path d="M10 15L21 23L32 15" stroke="#1D4ED8" stroke-width="2.4" stroke-linecap="round"/>
-        <rect x="10" y="13" width="22" height="16" rx="3" stroke="#0F172A" stroke-width="2"/>
-        <circle cx="31" cy="12" r="4" fill="#16A34A"/>
-      </svg>
-      <span>OmniPost &amp; SmartShelf AI</span>
-    </a>
-    <a href="/omnipost-portal/office/tech-check/" class="top-link"> Check-in Technika</a>
-  </header>
-
-  <main>
-    <div>
-      <div class="tag">WIZJA AI  SEMAFOR STATUSÓW  GŁOS AI</div>
-      <h1>Inteligentna półka biurowa z <span>automatycznym powiadamianiem</span>.</h1>
-      <p class="sub">
-        Kamera rozpoznaje dokumenty na regale, semafor pokazuje ich status na żywo, a system sam wysyła powiadomienia (E-mail, Telegram, WhatsApp) i czyta komunikaty głosem AI.
-      </p>
-
-      <div class="cta-row">
-        <a href="/omnipost-portal/office/staff-desk/" class="btn btn-main"> Stanowisko Urzędnika</a>
-        <a href="/omnipost-portal/office/cockpit/" class="btn btn-sec"> Pulpit Operatora</a>
-        <a href="/omnipost-portal/office/comm-settings/" class="btn btn-sec"> Komunikacja &amp; Głos AI</a>
-        <a href="/omnipost-portal/office/download/staff-client/" class="btn btn-sec"> Pobierz .exe</a>
-      </div>
-    </div>
-
-    <div class="stage-card" aria-label="Automatyczna animacja działania">
-      <div class="stage-head">
-        <strong style="font-size:0.88rem;color:#334155;">Regał Główny  Slot #1</strong>
-        <div class="semafor">
-          <span class="bulb b-y on" id="lY"></span>
-          <span class="bulb b-g" id="lG"></span>
-          <span class="bulb b-p" id="lP"></span>
-          <span class="bulb b-b" id="lB"></span>
-        </div>
-      </div>
-
-      <div class="shelf-box">
-        <div class="scan-line"></div>
-        <div class="doc-pill">
-          <span class="step-badge" id="stepBadge" style="background:#fef9c3;color:#854d0e;">1. Zarejestrowano dokument</span>
-          <div style="font-weight:700;font-size:0.98rem;" id="stepTitle">[OMNIPOST #1] Decyzja nr 45/2026</div>
-          <div style="font-size:0.84rem;color:#64748b;margin-top:2px;" id="stepDesc">Wysłano powiadomienie do adresata  oczekiwanie na skan kamery</div>
-        </div>
-      </div>
-
-      <div class="voice-bar">
-        <span></span>
-        <span id="voiceTxt">Asystent AI: Zarejestrowano pismo. Połóż dokument w przegródce.</span>
-      </div>
-    </div>
-  </main>
-
-  <footer>
-    <span> Detekcja wizyjna 24/7</span>
-    <span> Dwukierunkowy E-mail, Telegram i WhatsApp</span>
-    <span> Aplikacja Windows + Lektor AI</span>
-  </footer>
-
-<script>
-const frames = [
-  {
-    lamp: 'lY', bg: '#fef9c3', fg: '#854d0e',
-    badge: '1. Wysłano powiadomienie',
-    desc: 'Wiadomość [OMNIPOST #1] dotarła do adresata  oczekiwanie na skan',
-    voice: 'Asystent AI: Zarejestrowano pismo. Oczekiwanie na potwierdzenie kamery.'
-  },
-  {
-    lamp: 'lG', bg: '#dcfce7', fg: '#166534',
-    badge: '2. Kamera potwierdziła na półce',
-    desc: 'Czujnik wizyjny wykrył dokument w przegródce Slot #1',
-    voice: 'Asystent AI: Zielone światło. Kamera potwierdziła dokument na półce.'
-  },
-  {
-    lamp: 'lP', bg: '#f3e8ff', fg: '#6b21a8',
-    badge: '3. Odpowiedź zwrotna adresata',
-    desc: 'Odebrano wiadomość: Dziękuję, będę po dokument za 10 minut.',
-    voice: 'Asystent AI: Nowa odpowiedź od adresata w sprawie numer 1.'
-  },
-  {
-    lamp: 'lB', bg: '#e0f2fe', fg: '#075985',
-    badge: '4. Dokument odebrany z półki',
-    desc: 'Przegródka pusta  sprawa zakończona automatycznie',
-    voice: 'Asystent AI: Niebieskie światło. Dokument został odebrany.'
-  }
-];
-let idx = 0;
-setInterval(() => {
-  idx = (idx + 1) % frames.length;
-  const f = frames[idx];
-  ['lY','lG','lP','lB'].forEach(id => document.getElementById(id).classList.toggle('on', id === f.lamp));
-  const b = document.getElementById('stepBadge');
-  b.textContent = f.badge; b.style.background = f.bg; b.style.color = f.fg;
+  const b = document.getElementById('stepBadge'); b.textContent = f.badge; b.style.background = f.bg; b.style.color = f.fg;
   document.getElementById('stepDesc').textContent = f.desc;
   document.getElementById('voiceTxt').textContent = f.voice;
 }, 2800);

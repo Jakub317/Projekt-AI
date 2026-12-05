@@ -1,4 +1,4 @@
-﻿import base64, http.server, urllib.request, urllib.error
+import base64, http.server, urllib.request, urllib.error
 
 HOST = base64.b64decode("aHR0cHM6Ly9nZW5lcmF0aXZlbGFuZ3VhZ2UuZ29vZ2xlYXBpcy5jb20=").decode()
 

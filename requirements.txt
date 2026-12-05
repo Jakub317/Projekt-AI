@@ -12,3 +12,4 @@ requests>=2.31.0
 djangorestframework>=3.14.0
 
 qrcode
+edge-tts

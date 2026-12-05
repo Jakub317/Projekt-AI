@@ -240,3 +240,106 @@
   </footer>
 </body>
 </html>
+<body>
+  <header>
+    <a href="/" class="brand">
+      <svg width="32" height="32" viewBox="0 0 42 42" fill="none" aria-hidden="true">
+        <rect x="2" y="2" width="38" height="38" rx="10" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="2.4"/>
+        <path d="M10 15L21 23L32 15" stroke="#1D4ED8" stroke-width="2.4" stroke-linecap="round"/>
+        <rect x="10" y="13" width="22" height="16" rx="3" stroke="#0F172A" stroke-width="2"/>
+        <circle cx="31" cy="12" r="4" fill="#16A34A"/>
+      </svg>
+      <span>OmniPost &amp; SmartShelf AI</span>
+    </a>
+    <a href="/omnipost-portal/office/tech-check/" class="top-link"> Check-in Technika</a>
+  </header>
+
+  <main>
+    <div>
+      <div class="tag">WIZJA AI  SEMAFOR STATUSÓW  GŁOS AI</div>
+      <h1>Inteligentna półka biurowa z <span>automatycznym powiadamianiem</span>.</h1>
+      <p class="sub">
+        Kamera rozpoznaje dokumenty na regale, semafor pokazuje ich status na żywo, a system sam wysyła powiadomienia (E-mail, Telegram, WhatsApp) i czyta komunikaty głosem AI.
+      </p>
+
+      <div class="cta-row">
+        <a href="/omnipost-portal/office/staff-desk/" class="btn btn-main"> Stanowisko Urzędnika</a>
+        <a href="/omnipost-portal/office/cockpit/" class="btn btn-sec"> Pulpit Operatora</a>
+        <a href="/omnipost-portal/office/comm-settings/" class="btn btn-sec"> Komunikacja &amp; Głos AI</a>
+        <a href="/omnipost-portal/office/download/staff-client/" class="btn btn-sec"> Pobierz .exe</a>
+      </div>
+    </div>
+
+    <div class="stage-card" aria-label="Automatyczna animacja działania">
+      <div class="stage-head">
+        <strong style="font-size:0.88rem;color:#334155;">Regał Główny  Slot #1</strong>
+        <div class="semafor">
+          <span class="bulb b-y on" id="lY"></span>
+          <span class="bulb b-g" id="lG"></span>
+          <span class="bulb b-p" id="lP"></span>
+          <span class="bulb b-b" id="lB"></span>
+        </div>
+      </div>
+
+      <div class="shelf-box">
+        <div class="scan-line"></div>
+        <div class="doc-pill">
+          <span class="step-badge" id="stepBadge" style="background:#fef9c3;color:#854d0e;">1. Zarejestrowano dokument</span>
+          <div style="font-weight:700;font-size:0.98rem;" id="stepTitle">[OMNIPOST #1] Decyzja nr 45/2026</div>
+          <div style="font-size:0.84rem;color:#64748b;margin-top:2px;" id="stepDesc">Wysłano powiadomienie do adresata  oczekiwanie na skan kamery</div>
+        </div>
+      </div>
+
+      <div class="voice-bar">
+        <span></span>
+        <span id="voiceTxt">Asystent AI: Zarejestrowano pismo. Połóż dokument w przegródce.</span>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <span> Detekcja wizyjna 24/7</span>
+    <span> Dwukierunkowy E-mail, Telegram i WhatsApp</span>
+    <span> Aplikacja Windows + Lektor AI</span>
+  </footer>
+
+<script>
+const frames = [
+  {
+    lamp: 'lY', bg: '#fef9c3', fg: '#854d0e',
+    badge: '1. Wysłano powiadomienie',
+    desc: 'Wiadomość [OMNIPOST #1] dotarła do adresata  oczekiwanie na skan',
+    voice: 'Asystent AI: Zarejestrowano pismo. Oczekiwanie na potwierdzenie kamery.'
+  },
+  {
+    lamp: 'lG', bg: '#dcfce7', fg: '#166534',
+    badge: '2. Kamera potwierdziła na półce',
+    desc: 'Czujnik wizyjny wykrył dokument w przegródce Slot #1',
+    voice: 'Asystent AI: Zielone światło. Kamera potwierdziła dokument na półce.'
+  },
+  {
+    lamp: 'lP', bg: '#f3e8ff', fg: '#6b21a8',
+    badge: '3. Odpowiedź zwrotna adresata',
+    desc: 'Odebrano wiadomość: Dziękuję, będę po dokument za 10 minut.',
+    voice: 'Asystent AI: Nowa odpowiedź od adresata w sprawie numer 1.'
+  },
+  {
+    lamp: 'lB', bg: '#e0f2fe', fg: '#075985',
+    badge: '4. Dokument odebrany z półki',
+    desc: 'Przegródka pusta  sprawa zakończona automatycznie',
+    voice: 'Asystent AI: Niebieskie światło. Dokument został odebrany.'
+  }
+];
+let idx = 0;
+setInterval(() => {
+  idx = (idx + 1) % frames.length;
+  const f = frames[idx];
+  ['lY','lG','lP','lB'].forEach(id => document.getElementById(id).classList.toggle('on', id === f.lamp));
+  const b = document.getElementById('stepBadge');
+  b.textContent = f.badge; b.style.background = f.bg; b.style.color = f.fg;
+  document.getElementById('stepDesc').textContent = f.desc;
+  document.getElementById('voiceTxt').textContent = f.voice;
+}, 2800);
+</script>
+</body>
+</html>

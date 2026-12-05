@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>OmniPost AI  Sensor Kamery / Symulator</title>
 <style>
-  body { background: #090d16; color: #f8fafc; font-family: system-ui, sans-serif; margin: 0; padding: 16px; display: flex; flex-direction: column; align-items: center; }
+  body { background: #090d16; color: #f8fafc; font-family: system-ui, sans-serif; margin: 0; padding: 0 0 24px 0; display: flex; flex-direction: column; align-items: center; }
   h1 { font-size: 18px; color: #38bdf8; margin-bottom: 12px; text-align: center; }
   video, img.preview { width: 100%; max-width: 520px; border-radius: 12px; border: 2px solid #334155; background: #000; max-height: 340px; object-fit: contain; }
   .controls { width: 100%; max-width: 520px; margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
@@ -23,6 +23,21 @@
 <script src="/static/office/omnipost_theme.js"></script>
 </head>
 <body>
+<header style="width:100%;box-sizing:border-box;padding:12px 24px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;">
+  <h1 style="margin:0;font-size:19px;">OmniPost &amp; SmartShelf AI</h1>
+  <div class="nav-links">
+    <a href="/omnipost-portal/office/cockpit/">Pulpit Operatora</a>
+    <a href="/omnipost-portal/office/staff-desk/">Stanowisko Urzędnika</a>
+    <a href="/omnipost-portal/office/operations/">Operacje</a>
+    <a href="/omnipost-portal/office/comm-settings/">Komunikacja &amp; Głos AI</a>
+    <a href="/omnipost-portal/office/documents/">Dokumenty</a>
+    <a href="/omnipost-portal/office/greek/">Porządek Grecki</a>
+    <a href="/omnipost-portal/office/console/">Konsola</a>
+    <a href="/omnipost-portal/office/tech-check/"> Check-in</a>
+    <a href="/omnipost-portal/office/mobile-cam/" class="active">Kamera</a>
+    <a href="/omnipost-portal/office/download/staff-client/" style="background:#16a34a !important;color:#fff !important;"> Pobierz .exe</a>
+  </div>
+</header>
   <h1> OmniPost AI  Kamera / Symulator Zdjęć</h1>
   <video id="camVideo" autoplay playsinline muted style="display:none;"></video>
   <img id="simPreview" class="preview" alt="Podgląd symulatora" style="display:none;" />

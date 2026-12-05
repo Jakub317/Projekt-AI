@@ -49,4 +49,5 @@ urlpatterns = [
     path("api/staff/dispatch/", comm_views.api_staff_create_dispatch, name="api_staff_create_dispatch"),
     path("api/staff/dispatch/<int:dispatch_id>/action/", comm_views.api_staff_dispatch_action, name="api_staff_dispatch_action"),
     path("api/staff/sync/", comm_views.api_staff_sync, name="api_staff_sync"),
+    path("download/staff-client/", comm_views.download_staff_client, name="download_staff_client"),
 ]

@@ -327,3 +327,12 @@ def tech_check_view(request):
 def api_tech_check(request):
     from .tech_diag import run_full_diagnostics
     return JsonResponse({"ok": True, **run_full_diagnostics()})
+
+
+def download_staff_client(request):
+    import os
+    from django.http import FileResponse, HttpResponseNotFound
+    exe_path = "/app/media/downloads/OmniPost_Pracownik.exe"
+    if not os.path.exists(exe_path):
+        return HttpResponseNotFound("Plik OmniPost_Pracownik.exe nie zostal jeszcze zbudowany na serwerze.")
+    return FileResponse(open(exe_path, "rb"), as_attachment=True, filename="OmniPost_Pracownik.exe")
